@@ -1,0 +1,11 @@
+house_link:
+  name: Lien tablette
+  description: Affiche (et optionnellement régénère) le lien LAN de la tablette murale.
+  fields:
+    rotate:
+      name: Régénérer le token
+      description: Invalide l’ancien lien tablette et en crée un nouveau.
+      required: false
+      default: false
+      selector:
+        boolean:

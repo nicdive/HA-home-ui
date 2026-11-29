@@ -1,0 +1,13 @@
+{
+  "domain": "ha_home_ui",
+  "name": "HA Home UI",
+  "codeowners": [
+    "@nicdive"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/nicdive/HA-home-ui",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/nicdive/HA-home-ui/issues",
+  "version": "0.1.0"
+}

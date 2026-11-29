@@ -1,6 +1,6 @@
 {
-  "name": "HA Wall Panel Card",
+  "name": "HA Home UI",
   "render_readme": true,
-  "filename": "ha-wall-panel-card.js",
-  "content_in_root": true
+  "content_in_root": false,
+  "homeassistant": "2024.1.0"
 }

@@ -1,0 +1,13 @@
+{
+  "name": "Maison",
+  "short_name": "Maison",
+  "description": "Stub only — install via /ha_home_ui/manifest.webmanifest?token=…",
+  "start_url": "/ha_home_ui/static/",
+  "scope": "/ha_home_ui/",
+  "display": "browser",
+  "orientation": "portrait-primary",
+  "background_color": "#F1EBE2",
+  "theme_color": "#F1EBE2",
+  "lang": "fr",
+  "icons": []
+}
