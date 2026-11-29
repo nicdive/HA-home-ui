@@ -141,6 +141,9 @@
       },
       "tablet_path": {
         "name": "Tablet path"
+      },
+      "tablet_token": {
+        "name": "Tablet token"
       }
     }
   }

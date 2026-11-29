@@ -24,6 +24,7 @@ async def async_setup_entry(
         [
             HouseTabletUrlSensor(runtime, entry),
             HouseTabletPathSensor(runtime, entry),
+            HouseTabletTokenSensor(runtime, entry),
         ]
     )
 
@@ -45,6 +46,8 @@ class _HouseLinkSensor(SensorEntity):
             self.async_write_ha_state()
 
         self.async_on_remove(self.hass.bus.async_listen(EVENT_LINK, _on_link))
+        # Publish initial state immediately after setup.
+        self.async_write_ha_state()
 
     @property
     def device_info(self) -> dict[str, Any]:
@@ -53,6 +56,16 @@ class _HouseLinkSensor(SensorEntity):
             "name": self._runtime.house_name(),
             "manufacturer": "HA Home UI",
             "model": "Wall tablet",
+        }
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        link = self._runtime.house_link()
+        return {
+            "url": link.get("url"),
+            "path": link.get("path"),
+            "token": link.get("token"),
+            "urls": link.get("urls") or [],
         }
 
 
@@ -70,13 +83,24 @@ class HouseTabletUrlSensor(_HouseLinkSensor):
 
 
 class HouseTabletPathSensor(_HouseLinkSensor):
-    """Path-only link (useful if internal_url is empty)."""
+    """Path-only link."""
 
     def __init__(self, runtime: Any, entry: ConfigEntry) -> None:
         super().__init__(runtime, entry, key="tablet_path", name="Chemin tablette")
         self._attr_icon = "mdi:link-variant"
-        self._attr_entity_registry_enabled_default = False
 
     @property
     def native_value(self) -> str:
         return str(self._runtime.house_link().get("path") or "")
+
+
+class HouseTabletTokenSensor(_HouseLinkSensor):
+    """Raw tablet token (for building the URL manually)."""
+
+    def __init__(self, runtime: Any, entry: ConfigEntry) -> None:
+        super().__init__(runtime, entry, key="tablet_token", name="Token tablette")
+        self._attr_icon = "mdi:key-variant"
+
+    @property
+    def native_value(self) -> str:
+        return str(self._runtime.house_link().get("token") or "")
