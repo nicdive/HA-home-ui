@@ -13,11 +13,11 @@
         }
       },
       "entities": {
-        "title": "Maison entities",
-        "description": "Pick devices shown on the wall tablet.",
+        "title": "Maison equipment",
+        "description": "Pick every entity shown on the tablet.",
         "data": {
           "house_mode_entity": "House mode entity (heat/cool)",
-          "climates": "Thermostats",
+          "climates": "Thermostats / climate",
           "lights": "Lights",
           "scenes": "Scenes",
           "pool_lights": "Pool lights",
@@ -25,6 +25,7 @@
           "gates": "Gates",
           "garages": "Garages",
           "shutters": "Shutters",
+          "openings": "Openings (doors / windows)",
           "alarms": "Alarms",
           "alarm_code": "Alarm code",
           "doorbells": "Doorbells",
@@ -33,12 +34,37 @@
           "outdoor_temperature": "Outdoor temperature",
           "pool_temperature": "Pool temperature",
           "pool_ph": "Pool pH",
-          "public_hostnames": "Public hostnames to block (CSV)"
+          "allowed_entities": "Extra entities (free pick)",
+          "public_hostnames": "Public hostnames to block (CSV)",
+          "guest_tv_1_name": "TV 1 — name",
+          "guest_tv_1_atv": "TV 1 — Apple TV",
+          "guest_tv_1_neo_output": "TV 1 — neo output",
+          "guest_tv_1_neo_input": "TV 1 — neo input / source",
+          "guest_tv_2_name": "TV 2 — name",
+          "guest_tv_2_atv": "TV 2 — Apple TV",
+          "guest_tv_2_neo_output": "TV 2 — neo output",
+          "guest_tv_2_neo_input": "TV 2 — neo input / source",
+          "guest_tv_3_name": "TV 3 — name",
+          "guest_tv_3_atv": "TV 3 — Apple TV",
+          "guest_tv_3_neo_output": "TV 3 — neo output",
+          "guest_tv_3_neo_input": "TV 3 — neo input / source",
+          "guest_tv_4_name": "TV 4 — name",
+          "guest_tv_4_atv": "TV 4 — Apple TV",
+          "guest_tv_4_neo_output": "TV 4 — neo output",
+          "guest_tv_4_neo_input": "TV 4 — neo input / source",
+          "sound_1_name": "Sound zone 1 — name",
+          "sound_1_entity": "Sound zone 1 — media_player",
+          "sound_2_name": "Sound zone 2 — name",
+          "sound_2_entity": "Sound zone 2 — media_player",
+          "sound_3_name": "Sound zone 3 — name",
+          "sound_3_entity": "Sound zone 3 — media_player",
+          "sound_4_name": "Sound zone 4 — name",
+          "sound_4_entity": "Sound zone 4 — media_player",
+          "sound_5_name": "Sound zone 5 — name",
+          "sound_5_entity": "Sound zone 5 — media_player",
+          "sound_6_name": "Sound zone 6 — name",
+          "sound_6_entity": "Sound zone 6 — media_player"
         }
-      },
-      "media": {
-        "title": "TV & son",
-        "description": "Optional — 4 TV slots and 6 sound zones. Leave empty and come back later."
       }
     },
     "abort": {
@@ -49,7 +75,7 @@
     "step": {
       "init": {
         "title": "Configure Maison",
-        "description": "Pick entities for the tablet here. Next screen is TV & sound.",
+        "description": "All options: identity, entities, openings, 4 TVs and 6 sound zones.",
         "data": {
           "house_name": "House name",
           "locale": "Language",
@@ -57,7 +83,7 @@
           "climate_fans": "Show fan mode",
           "heat_only": "Heat only",
           "house_mode_entity": "House mode entity (heat/cool)",
-          "climates": "Thermostats",
+          "climates": "Thermostats / climate",
           "lights": "Lights",
           "scenes": "Scenes",
           "pool_lights": "Pool lights",
@@ -65,6 +91,7 @@
           "gates": "Gates",
           "garages": "Garages",
           "shutters": "Shutters",
+          "openings": "Openings (doors / windows)",
           "alarms": "Alarms",
           "alarm_code": "Alarm code",
           "doorbells": "Doorbells",
@@ -73,12 +100,37 @@
           "outdoor_temperature": "Outdoor temperature",
           "pool_temperature": "Pool temperature",
           "pool_ph": "Pool pH",
-          "public_hostnames": "Public hostnames to block (CSV)"
+          "allowed_entities": "Extra entities (free pick)",
+          "public_hostnames": "Public hostnames to block (CSV)",
+          "guest_tv_1_name": "TV 1 — name",
+          "guest_tv_1_atv": "TV 1 — Apple TV",
+          "guest_tv_1_neo_output": "TV 1 — neo output",
+          "guest_tv_1_neo_input": "TV 1 — neo input / source",
+          "guest_tv_2_name": "TV 2 — name",
+          "guest_tv_2_atv": "TV 2 — Apple TV",
+          "guest_tv_2_neo_output": "TV 2 — neo output",
+          "guest_tv_2_neo_input": "TV 2 — neo input / source",
+          "guest_tv_3_name": "TV 3 — name",
+          "guest_tv_3_atv": "TV 3 — Apple TV",
+          "guest_tv_3_neo_output": "TV 3 — neo output",
+          "guest_tv_3_neo_input": "TV 3 — neo input / source",
+          "guest_tv_4_name": "TV 4 — name",
+          "guest_tv_4_atv": "TV 4 — Apple TV",
+          "guest_tv_4_neo_output": "TV 4 — neo output",
+          "guest_tv_4_neo_input": "TV 4 — neo input / source",
+          "sound_1_name": "Sound zone 1 — name",
+          "sound_1_entity": "Sound zone 1 — media_player",
+          "sound_2_name": "Sound zone 2 — name",
+          "sound_2_entity": "Sound zone 2 — media_player",
+          "sound_3_name": "Sound zone 3 — name",
+          "sound_3_entity": "Sound zone 3 — media_player",
+          "sound_4_name": "Sound zone 4 — name",
+          "sound_4_entity": "Sound zone 4 — media_player",
+          "sound_5_name": "Sound zone 5 — name",
+          "sound_5_entity": "Sound zone 5 — media_player",
+          "sound_6_name": "Sound zone 6 — name",
+          "sound_6_entity": "Sound zone 6 — media_player"
         }
-      },
-      "media": {
-        "title": "TV & son",
-        "description": "Optional — 4 TV slots and 6 sound zones."
       }
     }
   },
