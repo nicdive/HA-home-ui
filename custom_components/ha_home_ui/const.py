@@ -33,6 +33,7 @@ CONF_DOORBELLS: Final = "doorbells"
 CONF_CAMERAS: Final = "cameras"
 CONF_POOL_LIGHTS: Final = "pool_lights"
 CONF_CHARGERS: Final = "chargers"
+CONF_OPENINGS: Final = "openings"
 
 DEFAULT_HOUSE_NAME: Final = "Maison"
 DEFAULT_LOCALE: Final = "fr"

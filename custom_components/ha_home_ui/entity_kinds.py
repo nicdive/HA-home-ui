@@ -19,6 +19,14 @@ KIND_DOORBELL = "doorbell"
 KIND_CAMERA = "camera"
 KIND_SPEAKER = "speaker"
 KIND_TV = "tv"
+KIND_OPENING = "opening"
+
+_OPENING_CLASSES = (
+    "door",
+    "window",
+    "opening",
+    "garage_door",
+)
 
 _POOL_NEEDLES = ("piscine", "pool", "bassin")
 _CHARGER_NEEDLES = ("borne", "evlink", "evse", "wallbox", "recharge", "charger", "ocpp", "véhicule", "vehicule", "voiture")
@@ -104,6 +112,8 @@ def classify_entity(
             return KIND_DOORBELL
         if _has(label, _CHARGER_NEEDLES):
             return KIND_CHARGER
+        if klass in _OPENING_CLASSES or "ouvrant" in label or "ouverture" in label:
+            return KIND_OPENING
         return None
     if domain == "sensor":
         if _has(label, _PH_NEEDLES) and _has(label, _POOL_NEEDLES):

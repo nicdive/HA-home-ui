@@ -20,9 +20,10 @@ Basée sur le look & feel de l’app Maison Usvegliu, sans logique location.
 
 1. Paramètres → **Appareils & services** → **HA Home UI**
 2. **Configurer** (roue dentée)
-3. Sur le **premier écran** : thermostats, lumières, serrures, caméras, piscine…
-4. Écran suivant (optionnel) : TV & son
-5. Valider
+3. Un **seul écran** : clim, lumières, accès, ouvertures, caméras, piscine, TV (4), son (6)…
+4. Valider
+
+> HACS → Update vers **0.1.4+** puis redémarrer HA si tu ne vois pas ces champs.
 
 ## Ouvrir l’interface tablette
 

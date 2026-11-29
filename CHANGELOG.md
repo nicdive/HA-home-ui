@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+- **Configurer = un seul écran** avec ~50 champs : clim, lumières, accès, ouvertures, caméras, bornes, TV×4, son×6
+- Ajout ouvertures (portes/fenêtres) + sélecteur d’entités libres
+- Plus d’écran suivant obligatoire pour voir les options
+
 ## 0.1.3
 
 - **Configurer** : thermostats, lumières, accès, caméras, piscine… visibles dès le 1er écran

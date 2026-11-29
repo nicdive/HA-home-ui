@@ -23,6 +23,7 @@ from .entity_kinds import (
     KIND_GATE,
     KIND_LIGHT,
     KIND_LOCK,
+    KIND_OPENING,
     KIND_OUTDOOR,
     KIND_POOL_LIGHT,
     KIND_POOL_PH,
@@ -393,6 +394,21 @@ def _serialize_doorbell(hass: Any, entity_id: str) -> dict[str, Any] | None:
     }
 
 
+def _serialize_opening(hass: Any, entity_id: str) -> dict[str, Any] | None:
+    state = hass.states.get(entity_id)
+    if state is None:
+        return None
+    raw = str(state.state).casefold()
+    open_like = raw in {"on", "open", "opened", "true", "1"}
+    return {
+        "entity_id": entity_id,
+        "name": str(state.attributes.get("friendly_name") or entity_id),
+        "device_class": str(state.attributes.get("device_class") or ""),
+        "open": open_like,
+        "state": "open" if open_like else "closed",
+    }
+
+
 def _serialize_charger(hass: Any, entity_id: str) -> dict[str, Any] | None:
     state = hass.states.get(entity_id)
     if state is None:
@@ -580,6 +596,9 @@ def _serialize_house_state(hass: Any, runtime: Any) -> dict[str, Any]:
         ],
         "doorbells": [
             item for entity_id in _ids(grouped, KIND_DOORBELL) if (item := _serialize_doorbell(hass, entity_id))
+        ],
+        "openings": [
+            item for entity_id in _ids(grouped, KIND_OPENING) if (item := _serialize_opening(hass, entity_id))
         ],
         "cameras": [
             item for entity_id in _ids(grouped, KIND_CAMERA) if (item := _serialize_camera(hass, entity_id))
