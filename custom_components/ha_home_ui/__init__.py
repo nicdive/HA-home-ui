@@ -34,7 +34,12 @@ async def async_setup_entry(hass: Any, entry: Any) -> bool:
         hass.bus.async_fire(f"{DOMAIN}_house_link", link)
 
     hass.services.async_register(DOMAIN, "house_link", _handle_house_link)
+    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
+
+
+async def _async_update_listener(hass: Any, entry: Any) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: Any, entry: Any) -> bool:

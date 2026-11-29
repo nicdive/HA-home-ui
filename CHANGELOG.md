@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Fix crash 500 au chargement du flux de configuration sur Home Assistant récent
+- OptionsFlow aligné API HA 2024.4+ (`self.config_entry` fourni par le core)
+- Sélecteurs Entity/Select/Boolean officiels (même pattern que Usvegliu)
+
 ## 0.1.0
 
 - Première version installable via HACS
