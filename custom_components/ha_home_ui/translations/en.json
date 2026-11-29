@@ -1,0 +1,71 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HA Home UI",
+        "description": "Wall-tablet Maison interface for a personal home (LAN / PWA).",
+        "data": {
+          "house_name": "Home name",
+          "locale": "Language",
+          "theme_color": "Theme color",
+          "climate_fans": "Show fan controls",
+          "heat_only": "Heating only"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "HA Home UI is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "house": {
+        "title": "Home",
+        "data": {
+          "house_name": "Home name",
+          "locale": "Language",
+          "theme_color": "Theme color",
+          "climate_fans": "Show fan controls",
+          "heat_only": "Heating only",
+          "house_mode_entity": "House mode entity",
+          "public_hostnames": "Public hostnames to block (CSV)"
+        }
+      },
+      "climate": {
+        "title": "Climate & lights",
+        "data": {
+          "climates": "Thermostats",
+          "lights": "Lights",
+          "scenes": "Scenes",
+          "pool_lights": "Pool lights"
+        }
+      },
+      "access": {
+        "title": "Access",
+        "data": {
+          "locks": "Locks",
+          "gates": "Gates",
+          "garages": "Garages",
+          "shutters": "Shutters",
+          "alarms": "Alarms",
+          "alarm_code": "Alarm code",
+          "doorbells": "Doorbells",
+          "cameras": "Cameras",
+          "chargers": "Chargers"
+        }
+      },
+      "media": {
+        "title": "TV & sound",
+        "description": "4 named TV slots and 6 named sound zones."
+      },
+      "sensors": {
+        "title": "Sensors",
+        "data": {
+          "outdoor_temperature": "Outdoor temperature",
+          "pool_temperature": "Pool temperature",
+          "pool_ph": "Pool pH"
+        }
+      }
+    }
+  }
+}
