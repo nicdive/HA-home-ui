@@ -6,13 +6,14 @@ const TAB_META = {
   climate: { label: "Clim", icon: "climate" },
   lights: { label: "Lumières", icon: "lights" },
   access: { label: "Accès", icon: "access" },
+  openings: { label: "Ouvertures", icon: "openings" },
   pool: { label: "Pool", icon: "pool" },
   sound: { label: "Son", icon: "sound" },
   tv: { label: "TV", icon: "tv" },
   info: { label: "Infos", icon: "info" },
 };
 
-const DEFAULT_TAB_ORDER = ["home", "climate", "lights", "access", "pool", "sound", "tv", "info"];
+const DEFAULT_TAB_ORDER = ["home", "climate", "lights", "access", "openings", "pool", "sound", "tv", "info"];
 
 const DEFAULT_CONFIG = {
   title: "Maison",
@@ -22,6 +23,7 @@ const DEFAULT_CONFIG = {
   climate: { entities: [] },
   lights: { entities: [] },
   access: { entities: [] },
+  openings: { entities: [] },
   pool: { temperature: "", ph: "", lights: [] },
   sound: { zones: [] },
   tv: { zones: [] },
@@ -39,10 +41,15 @@ function normalizeArray(value) {
 function normalizeEntry(entry) {
   if (!entry) return null;
   if (typeof entry === "string") {
-    return { entity: entry, name: "" };
+    return { entity: entry, name: "", group: "", type: "" };
   }
   if (typeof entry === "object" && entry.entity) {
-    return { entity: entry.entity, name: entry.name || "", group: entry.group || "", type: entry.type || "" };
+    return {
+      entity: entry.entity,
+      name: entry.name || "",
+      group: entry.group || "",
+      type: String(entry.type || entry.kind || "").toLowerCase(),
+    };
   }
   return null;
 }
@@ -70,6 +77,9 @@ function normalizeConfig(input) {
   };
   config.access = {
     entities: normalizeArray(config.access?.entities).map((entry) => normalizeEntry(entry)).filter(Boolean),
+  };
+  config.openings = {
+    entities: normalizeArray(config.openings?.entities).map((entry) => normalizeEntry(entry)).filter(Boolean),
   };
   config.pool = {
     temperature: config.pool?.temperature || "",
@@ -119,6 +129,70 @@ function domainOf(entityId = "") {
   return String(entityId).split(".")[0] || "";
 }
 
+function isCover(entryOrState, stateObj) {
+  const entityId = typeof entryOrState === "string" ? entryOrState : entryOrState?.entity || "";
+  const currentState = stateObj || entryOrState;
+  const type = typeof entryOrState === "object" ? String(entryOrState.type || "").toLowerCase() : "";
+  return (
+    type === "shutter" ||
+    type === "volet" ||
+    domainOf(entityId) === "cover" ||
+    currentState?.attributes?.device_class === "shutter"
+  );
+}
+
+function openingIsActive(entry, stateObj) {
+  if (!stateObj) return false;
+  if (isCover(entry, stateObj)) {
+    return stateObj.state === "open" || stateObj.state === "opening";
+  }
+  return ["on", "open", "opening", "detected"].includes(stateObj.state);
+}
+
+function resolveOpeningKind(entry, stateObj) {
+  const explicit = String(entry?.type || "").toLowerCase();
+  if (["window", "fenetre", "fenêtre"].includes(explicit)) return "window";
+  if (["door", "porte"].includes(explicit)) return "door";
+  if (["baie", "bay", "sliding"].includes(explicit)) return "baie";
+  if (["shutter", "volet"].includes(explicit)) return "shutter";
+
+  const deviceClass = stateObj?.attributes?.device_class || "";
+  if (deviceClass === "window") return "window";
+  if (deviceClass === "door") return "door";
+  if (deviceClass === "garage_door") return "baie";
+  if (deviceClass === "shutter") return "shutter";
+
+  const label = `${entry?.name || ""} ${stateObj?.attributes?.friendly_name || ""}`.toLowerCase();
+  if (label.includes("volet")) return "shutter";
+  if (label.includes("baie")) return "baie";
+  if (label.includes("fenêtre") || label.includes("fenetre")) return "window";
+  if (label.includes("porte")) return "door";
+  return "opening";
+}
+
+function openingLabel(entry, stateObj) {
+  if (!stateObj) return "Indisponible";
+  const kind = resolveOpeningKind(entry, stateObj);
+  if (isCover(entry, stateObj)) {
+    if (stateObj.state === "opening") return "Ouverture…";
+    if (stateObj.state === "closing") return "Fermeture…";
+    return stateObj.state === "open" ? "Ouvert" : "Fermé";
+  }
+  if (kind === "window") return openingIsActive(entry, stateObj) ? "Fenêtre ouverte" : "Fenêtre fermée";
+  if (kind === "door") return openingIsActive(entry, stateObj) ? "Porte ouverte" : "Porte fermée";
+  if (kind === "baie") return openingIsActive(entry, stateObj) ? "Baie ouverte" : "Baie fermée";
+  return openingIsActive(entry, stateObj) ? "Ouvert" : "Fermé";
+}
+
+function openingKindLabel(entry, stateObj) {
+  const kind = resolveOpeningKind(entry, stateObj);
+  if (kind === "window") return "Fenêtre";
+  if (kind === "door") return "Porte";
+  if (kind === "baie") return "Baie";
+  if (kind === "shutter") return "Volet";
+  return "Ouverture";
+}
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -137,6 +211,7 @@ function iconSvg(kind) {
     pool: '<path d="M4 16.6 C6.2 14.8 8.4 14.8 10.6 16.6 C12.8 18.4 15 18.4 17.2 16.6 C18.2 15.8 19.2 15.6 20 15.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M4 12.4 C6.2 10.6 8.4 10.6 10.6 12.4 C12.8 14.2 15 14.2 17.2 12.4 C18.2 11.6 19.2 11.4 20 11.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M8.4 7.2 C9.2 5.6 10.6 5 12 5.8 C13.4 6.6 13.8 8.2 13 9.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
     sound: '<path d="M4.6 9 H8.4 L13 4.8 V19.2 L8.4 15 H4.6 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M15.4 9.2 C16.8 10.4 16.8 13.6 15.4 14.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M17.4 7.2 C19.8 9.2 19.8 14.8 17.4 16.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
     tv: '<rect x="3.5" y="5.5" width="17" height="11.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8.5 19.2 H15.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M12 17 V19.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
+    openings: '<path d="M5 4.5 H19 V19.5 H5 Z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.5 V19.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 12 L18.5 7.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
   };
   return `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${icons[kind] || ""}</svg>`;
 }
@@ -161,6 +236,7 @@ class HaWallPanelCard extends HTMLElement {
       climate: { entities: [] },
       lights: { entities: [] },
       access: { entities: [] },
+      openings: { entities: [] },
       pool: { temperature: "", ph: "", lights: [] },
       sound: { zones: [] },
       tv: { zones: [] },
@@ -203,6 +279,7 @@ class HaWallPanelCard extends HTMLElement {
       climate: config.climate.entities.length,
       lights: config.lights.entities.length,
       access: config.access.entities.length,
+      openings: config.openings.entities.length,
       pool: Boolean(config.pool.temperature || config.pool.ph || config.pool.lights.length),
       sound: config.sound.zones.length,
       tv: config.tv.zones.length,
@@ -335,6 +412,8 @@ class HaWallPanelCard extends HTMLElement {
         return this.renderLights();
       case "access":
         return this.renderAccess();
+      case "openings":
+        return this.renderOpenings();
       case "pool":
         return this.renderPool();
       case "sound":
@@ -359,6 +438,13 @@ class HaWallPanelCard extends HTMLElement {
     }
     if (this._config.access.entities.length) {
       cards.push(this.summaryCard("Accès", `${this._config.access.entities.length} commandes`));
+    }
+    if (this._config.openings.entities.length) {
+      const activeOpenings = this._config.openings.entities.filter((entry) => {
+        const stateObj = friendlyState(this._hass, entry.entity);
+        return stateObj && !isCover(entry, stateObj) && openingIsActive(entry, stateObj);
+      }).length;
+      cards.push(this.summaryCard("Ouvertures", `${activeOpenings} en cours`));
     }
     if (this._config.sound.zones.length) {
       cards.push(this.summaryCard("Son", `${this._config.sound.zones.length} zones`));
@@ -514,6 +600,59 @@ class HaWallPanelCard extends HTMLElement {
             </section>`
           : ""}
         ${lightRows ? `<div class="panel-grid">${lightRows}</div>` : this.empty("Aucune donnée piscine configurée.")}
+      </div>
+    `;
+  }
+
+  renderOpenings() {
+    const active = [];
+    const controls = [];
+    this._config.openings.entities.forEach((entry) => {
+      const stateObj = friendlyState(this._hass, entry.entity);
+      if (!stateObj) return;
+      const shutter = isCover(entry, stateObj);
+      const title = entry.name || nameFor(this._hass, entry.entity);
+      if (!shutter && openingIsActive(entry, stateObj)) {
+        active.push(`
+          <article class="sheet summary-card">
+            <div class="info-label">${escapeHtml(openingKindLabel(entry, stateObj))}</div>
+            <div class="info-value">${escapeHtml(title)}</div>
+          </article>
+        `);
+      }
+      controls.push(`
+        <article class="row-card">
+          <div>
+            <div class="control-name">${escapeHtml(title)}</div>
+            <div class="control-meta">${escapeHtml(openingLabel(entry, stateObj))}</div>
+          </div>
+          ${
+            shutter
+              ? `<button class="access-action ${stateObj.state === "open" ? "filled" : ""}" data-action="cover-toggle" data-entity="${entry.entity}">
+                  ${escapeHtml(stateObj.state === "open" ? "Fermer" : "Ouvrir")}
+                </button>`
+              : `<span class="opening-pill ${openingIsActive(entry, stateObj) ? "live" : ""}">
+                  ${escapeHtml(openingIsActive(entry, stateObj) ? "Ouvert" : "Fermé")}
+                </span>`
+          }
+        </article>
+      `);
+    });
+
+    return `
+      <div class="stack">
+        <section>
+          <p class="light-room-title">Ouvert actuellement</p>
+          <div class="summary-grid">
+            ${active.join("") || `<article class="sheet summary-card"><div class="info-value">Rien d’ouvert</div></article>`}
+          </div>
+        </section>
+        <section>
+          <p class="light-room-title">Gestion des ouvertures</p>
+          <div class="panel-grid">
+            ${controls.join("") || this.empty("Aucune ouverture configurée.")}
+          </div>
+        </section>
       </div>
     `;
   }
@@ -840,6 +979,24 @@ class HaWallPanelCard extends HTMLElement {
         flex: 1 1 0;
       }
 
+      .opening-pill {
+        min-width: 88px;
+        text-align: center;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: var(--bg-deep);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .opening-pill.live {
+        background: rgba(141, 106, 69, 0.14);
+        color: var(--ink);
+      }
+
       .access-action.filled {
         background: var(--ink);
         color: var(--paper);
@@ -922,6 +1079,7 @@ class HaWallPanelCardEditor extends HTMLElement {
         ${this.climateSection()}
         ${this.entityListSection("Lumières", "lights.entities", this._config.lights.entities, ["light"])}
         ${this.entityListSection("Accès", "access.entities", this._config.access.entities, ["lock", "cover", "switch", "button"])}
+        ${this.entityListSection("Ouvertures", "openings.entities", this._config.openings.entities, ["binary_sensor", "cover", "sensor"], true)}
         ${this.poolSection()}
         ${this.entityListSection("Zones son", "sound.zones", this._config.sound.zones, ["media_player"], true)}
         ${this.entityListSection("Zones TV", "tv.zones", this._config.tv.zones, ["media_player"], true)}
@@ -999,11 +1157,14 @@ class HaWallPanelCardEditor extends HTMLElement {
               return `
                 <div class="row ${compact ? "compact" : ""}">
                   ${this.entityPicker(`${path}.${index}.entity`, normalized.entity, domains, "Entité")}
-                  ${withName || path.includes("lights.entities") || path.includes("access.entities")
+                  ${withName || path.includes("lights.entities") || path.includes("access.entities") || path.includes("openings.entities")
                     ? `<input data-name-path="${path}.${index}.name" placeholder="Nom affiché (optionnel)" value="${escapeHtml(normalized.name || "")}">`
                     : ""}
                   ${path.includes("lights.entities")
                     ? `<input data-group-path="${path}.${index}.group" placeholder="Groupe / pièce" value="${escapeHtml(normalized.group || "")}">`
+                    : ""}
+                  ${path.includes("openings.entities")
+                    ? `<input data-type-path="${path}.${index}.type" placeholder="Type: window / door / baie / shutter" value="${escapeHtml(normalized.type || "")}">`
                     : ""}
                   <button data-remove-path="${path}" data-index="${index}">Supprimer</button>
                 </div>
@@ -1064,6 +1225,13 @@ class HaWallPanelCardEditor extends HTMLElement {
     this.shadowRoot.querySelectorAll("[data-group-path]").forEach((input) => {
       input.addEventListener("change", () => {
         setByPath(this._config, input.dataset.groupPath, input.value);
+        this.emitChange();
+      });
+    });
+
+    this.shadowRoot.querySelectorAll("[data-type-path]").forEach((input) => {
+      input.addEventListener("change", () => {
+        setByPath(this._config, input.dataset.typePath, input.value);
         this.emitChange();
       });
     });

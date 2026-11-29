@@ -34,6 +34,7 @@ tab_order:
   - climate
   - lights
   - access
+  - openings
   - pool
   - sound
   - tv
@@ -56,6 +57,17 @@ access:
       name: Porte d'entrée
     - entity: cover.portail
       name: Portail
+openings:
+  entities:
+    - entity: binary_sensor.fenetre_salon
+      name: Fenêtre salon
+      type: window
+    - entity: binary_sensor.porte_terrasse
+      name: Baie terrasse
+      type: baie
+    - entity: cover.volet_chambre_amis
+      name: Volet chambre d'amis
+      type: shutter
 pool:
   temperature: sensor.pool_temperature
   ph: sensor.pool_ph
@@ -87,13 +99,14 @@ info:
 - `title`: titre principal
 - `subtitle`: sous-titre optionnel
 - `greeting`: texte d’accueil
-- `tab_order`: ordre des onglets parmi `home`, `climate`, `lights`, `access`, `pool`, `sound`, `tv`, `info`
+- `tab_order`: ordre des onglets parmi `home`, `climate`, `lights`, `access`, `openings`, `pool`, `sound`, `tv`, `info`
 
 ### Domaines
 
 - `climate.entities`: liste d’entités `climate.*`
 - `lights.entities`: liste d’objets `{ entity, name, group }`
 - `access.entities`: liste d’objets `{ entity, name }` compatible surtout avec `lock`, `cover`, `switch`, `button`
+- `openings.entities`: liste d’objets `{ entity, name, type }` pour fenêtres, portes, baies et volets (`type`: `window`, `door`, `baie`, `shutter`) ; la page affiche en tête uniquement les ouvertures en cours hors volets
 - `pool.temperature`: capteur température
 - `pool.ph`: capteur pH
 - `pool.lights`: liste d’objets `{ entity, name }`
@@ -110,9 +123,11 @@ La carte expose un éditeur :
 - sélecteurs d’entités filtrés par domaine
 - zones TV / son nommables
 - regroupement des lumières par pièce
+- page ouvertures dédiée, pouvant réutiliser les mêmes entités que le module ouvertures du HA
 
 ## Notes d’architecture
 
 - un seul module autonome pour faciliter l’installation dans Home Assistant
 - structure interne déjà découpée par domaines et helpers pour préparer un futur partage avec la base UI Usvegliu
 - palette, arrondis, densité et hiérarchie visuelle conservés pour rester cohérents avec l’UI validée
+- la carte consomme directement les entités Home Assistant ; elle ne lit pas la composition du dashboard Lovelace lui-même, ce qui évite un couplage fragile aux widgets
