@@ -190,7 +190,7 @@ button:active:not(:disabled) {
 
 .brand-logo {
   display: block;
-  width: min(100%, 348px);
+  width: min(100%, 420px);
   height: auto;
   min-height: 52px;
   margin: 0 auto;

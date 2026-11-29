@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Branding : logo / bannière / icônes PWA remplacés par le visuel villa perso (plus Usvegliu)
+
 ## 0.1.5
 
 - `ha_home_ui.house_link` renvoie maintenant une **réponse JSON** (url + token) dans Outils de développement
