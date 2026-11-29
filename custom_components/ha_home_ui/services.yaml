@@ -1,6 +1,8 @@
 house_link:
   name: Lien tablette
-  description: Affiche (et optionnellement régénère) le lien LAN de la tablette murale.
+  description: >
+    Renvoie l’URL Maison avec token (réponse JSON visible dans
+    Outils de développement → Services). Crée aussi une notification.
   fields:
     rotate:
       name: Régénérer le token

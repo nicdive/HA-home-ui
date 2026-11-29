@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+- `ha_home_ui.house_link` renvoie maintenant une **réponse JSON** (url + token) dans Outils de développement
+- Notification persistante plus explicite + capteurs Lien / Chemin / Token tablette
+- Meilleure construction de l’URL LAN si `internal_url` est vide
+
 ## 0.1.4
 
 - **Configurer = un seul écran** avec ~50 champs : clim, lumières, accès, ouvertures, caméras, bornes, TV×4, son×6

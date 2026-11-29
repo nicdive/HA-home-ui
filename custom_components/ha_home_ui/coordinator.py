@@ -212,15 +212,53 @@ class HomeUiRuntime:
     def house_path(self) -> str:
         return f"/{DOMAIN}/house/{self._house_token}"
 
+    def _base_urls(self) -> list[str]:
+        """Candidate LAN bases for the tablet (internal URL, then IP fallbacks)."""
+        bases: list[str] = []
+        seen: set[str] = set()
+
+        def add(raw: str | None) -> None:
+            value = str(raw or "").strip().rstrip("/")
+            if not value or value in seen:
+                return
+            seen.add(value)
+            bases.append(value)
+
+        add(getattr(self.hass.config, "internal_url", None))
+        try:
+            from homeassistant.helpers.network import get_url
+
+            add(
+                get_url(
+                    self.hass,
+                    prefer_external=False,
+                    allow_cloud=False,
+                    allow_external=False,
+                    allow_ip=True,
+                )
+            )
+        except Exception:  # noqa: BLE001 — best-effort URL discovery
+            pass
+
+        # Last resort: common supervisor / local hostnames.
+        for host in ("homeassistant.local", "homeassistant.local:8123"):
+            if ":" in host:
+                add(f"http://{host}")
+            else:
+                add(f"http://{host}:8123")
+        return bases
+
     def house_link(self) -> dict[str, str]:
         token = self._house_token
         path = self.house_path() if token else ""
-        internal = str(getattr(self.hass.config, "internal_url", None) or "").rstrip("/")
-        url = f"{internal}{path}" if internal and path else path
+        bases = self._base_urls() if path else []
+        urls = [f"{base}{path}" for base in bases] if path else []
+        url = urls[0] if urls else path
         return {
             "token": token,
             "path": path,
             "url": url,
+            "urls": urls,
             "guest": self.house_name(),
         }
 

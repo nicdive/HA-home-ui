@@ -27,23 +27,24 @@ Basée sur le look & feel de l’app Maison Usvegliu, sans logique location.
 
 ## Ouvrir l’interface tablette
 
-Après installation, une **notification** Home Assistant affiche le lien.
+1. Outils de développement → **Services**
+2. Service : `ha_home_ui.house_link`
+3. Cocher **Retourner la réponse** (ou équivalent) → **Exécuter**
+4. Copier le champ `url` de la réponse JSON
 
-Sinon :
+Aussi :
+- notification **HA Home UI — lien tablette**
+- capteurs **Lien tablette** / **Chemin tablette** / **Token tablette**
 
-1. Ouvrir l’entité **Lien tablette** (capteur créé par l’intégration)
-2. Ou Developer Tools → Services → `ha_home_ui.house_link` → Call
-
-Sur l’iPad (Wi‑Fi maison) :
+Format :
 
 ```text
 http://<IP-HA>:8123/ha_home_ui/house/<token>
 ```
 
-Puis : Partager → Sur l’écran d’accueil.
+Sur l’iPad (Wi‑Fi maison) : ouvrir le lien → Partager → Sur l’écran d’accueil.
 
-Le token est stable. `ha_home_ui.house_link` avec `rotate: true` le régénère.
-
+`rotate: true` régénère le token.
 ## Sécurité
 
 - token dans l’URL
