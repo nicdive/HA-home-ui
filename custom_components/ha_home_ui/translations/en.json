@@ -3,62 +3,42 @@
     "step": {
       "user": {
         "title": "HA Home UI",
-        "description": "Wall-tablet Maison UI for iPad (LAN / PWA). Next screens pick entities.",
+        "description": "Wall-tablet Maison UI for iPad (LAN / PWA).",
         "data": {
-          "house_name": "Nom de la maison",
-          "locale": "Langue",
-          "theme_color": "Couleur de thème",
-          "climate_fans": "Afficher la ventilation",
-          "heat_only": "Chauffage uniquement"
+          "house_name": "House name",
+          "locale": "Language",
+          "theme_color": "Theme color",
+          "climate_fans": "Show fan mode",
+          "heat_only": "Heat only"
         }
       },
-      "house": {
-        "title": "Maison",
+      "entities": {
+        "title": "Maison entities",
+        "description": "Pick devices shown on the wall tablet.",
         "data": {
-          "house_name": "Nom de la maison",
-          "locale": "Langue",
-          "theme_color": "Couleur de thème",
-          "climate_fans": "Afficher la ventilation",
-          "heat_only": "Chauffage uniquement",
-          "house_mode_entity": "Entité mode maison (chaud/froid)",
-          "public_hostnames": "Noms d’hôte publics à bloquer (CSV)"
-        }
-      },
-      "climate": {
-        "title": "Clim & lumières",
-        "description": "Pick thermostats, lights and scenes shown on the tablet.",
-        "data": {
+          "house_mode_entity": "House mode entity (heat/cool)",
           "climates": "Thermostats",
-          "lights": "Lumières",
-          "scenes": "Scènes",
-          "pool_lights": "Lumières piscine"
-        }
-      },
-      "access": {
-        "title": "Accès",
-        "data": {
-          "locks": "Serrures",
-          "gates": "Portails",
+          "lights": "Lights",
+          "scenes": "Scenes",
+          "pool_lights": "Pool lights",
+          "locks": "Locks",
+          "gates": "Gates",
           "garages": "Garages",
-          "shutters": "Volets",
-          "alarms": "Alarmes",
-          "alarm_code": "Code alarme",
-          "doorbells": "Sonnettes",
-          "cameras": "Caméras",
-          "chargers": "Bornes"
+          "shutters": "Shutters",
+          "alarms": "Alarms",
+          "alarm_code": "Alarm code",
+          "doorbells": "Doorbells",
+          "cameras": "Cameras",
+          "chargers": "EV chargers",
+          "outdoor_temperature": "Outdoor temperature",
+          "pool_temperature": "Pool temperature",
+          "pool_ph": "Pool pH",
+          "public_hostnames": "Public hostnames to block (CSV)"
         }
       },
       "media": {
         "title": "TV & son",
-        "description": "4 slots TV et 6 zones son nommées."
-      },
-      "sensors": {
-        "title": "Capteurs",
-        "data": {
-          "outdoor_temperature": "Température extérieure",
-          "pool_temperature": "Température piscine",
-          "pool_ph": "pH piscine"
-        }
+        "description": "Optional — 4 TV slots and 6 sound zones. Leave empty and come back later."
       }
     },
     "abort": {
@@ -67,53 +47,38 @@
   },
   "options": {
     "step": {
-      "house": {
-        "title": "Maison",
+      "init": {
+        "title": "Configure Maison",
+        "description": "Pick entities for the tablet here. Next screen is TV & sound.",
         "data": {
-          "house_name": "Nom de la maison",
-          "locale": "Langue",
-          "theme_color": "Couleur de thème",
-          "climate_fans": "Afficher la ventilation",
-          "heat_only": "Chauffage uniquement",
-          "house_mode_entity": "Entité mode maison (chaud/froid)",
-          "public_hostnames": "Noms d’hôte publics à bloquer (CSV)"
-        }
-      },
-      "climate": {
-        "title": "Clim & lumières",
-        "description": "Pick thermostats, lights and scenes shown on the tablet.",
-        "data": {
+          "house_name": "House name",
+          "locale": "Language",
+          "theme_color": "Theme color",
+          "climate_fans": "Show fan mode",
+          "heat_only": "Heat only",
+          "house_mode_entity": "House mode entity (heat/cool)",
           "climates": "Thermostats",
-          "lights": "Lumières",
-          "scenes": "Scènes",
-          "pool_lights": "Lumières piscine"
-        }
-      },
-      "access": {
-        "title": "Accès",
-        "data": {
-          "locks": "Serrures",
-          "gates": "Portails",
+          "lights": "Lights",
+          "scenes": "Scenes",
+          "pool_lights": "Pool lights",
+          "locks": "Locks",
+          "gates": "Gates",
           "garages": "Garages",
-          "shutters": "Volets",
-          "alarms": "Alarmes",
-          "alarm_code": "Code alarme",
-          "doorbells": "Sonnettes",
-          "cameras": "Caméras",
-          "chargers": "Bornes"
+          "shutters": "Shutters",
+          "alarms": "Alarms",
+          "alarm_code": "Alarm code",
+          "doorbells": "Doorbells",
+          "cameras": "Cameras",
+          "chargers": "EV chargers",
+          "outdoor_temperature": "Outdoor temperature",
+          "pool_temperature": "Pool temperature",
+          "pool_ph": "Pool pH",
+          "public_hostnames": "Public hostnames to block (CSV)"
         }
       },
       "media": {
         "title": "TV & son",
-        "description": "4 slots TV et 6 zones son nommées."
-      },
-      "sensors": {
-        "title": "Capteurs",
-        "data": {
-          "outdoor_temperature": "Température extérieure",
-          "pool_temperature": "Température piscine",
-          "pool_ph": "pH piscine"
-        }
+        "description": "Optional — 4 TV slots and 6 sound zones."
       }
     }
   },

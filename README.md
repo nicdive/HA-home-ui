@@ -18,14 +18,11 @@ Basée sur le look & feel de l’app Maison Usvegliu, sans logique location.
 
 ## Choisir les entités
 
-Pendant l’ajout, HA enchaîne plusieurs écrans : clim/lumières → accès → TV/son → capteurs.
-
-Pour modifier plus tard :
-
-1. Paramètres → **Appareils & services**
-2. Ouvrir **HA Home UI**
-3. Cliquer **Configurer** (roue dentée)
-4. Repasser les écrans et valider
+1. Paramètres → **Appareils & services** → **HA Home UI**
+2. **Configurer** (roue dentée)
+3. Sur le **premier écran** : thermostats, lumières, serrures, caméras, piscine…
+4. Écran suivant (optionnel) : TV & son
+5. Valider
 
 ## Ouvrir l’interface tablette
 

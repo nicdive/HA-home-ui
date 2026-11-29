@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- **Configurer** : thermostats, lumières, accès, caméras, piscine… visibles dès le 1er écran
+- TV & son passent sur l’écran suivant
+
 ## 0.1.2
 
 - Assistant d’ajout multi-écrans : choix des entités dès l’installation

@@ -82,7 +82,6 @@ def _optional_entity_field(
     defaults: Mapping[str, Any],
     domains: str | list[str],
 ) -> dict[Any, Any]:
-    """Optional single-entity picker (Usvegliu pattern — no vol.Any wrap)."""
     selector = EntitySelector(EntitySelectorConfig(domain=domains, multiple=False))
     current = defaults.get(key)
     if current:
@@ -103,57 +102,48 @@ def _clean_options(data: Mapping[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in data.items() if value not in (None, "")}
 
 
-def house_schema(opts: Mapping[str, Any], *, include_extras: bool = False) -> vol.Schema:
-    fields: dict[Any, Any] = {
-        vol.Required(
-            CONF_HOUSE_NAME,
-            default=str(opts.get(CONF_HOUSE_NAME) or DEFAULT_HOUSE_NAME),
-        ): _TEXT,
-        vol.Required(
-            CONF_LOCALE,
-            default=str(opts.get(CONF_LOCALE) or DEFAULT_LOCALE),
-        ): _LOCALE,
-        vol.Optional(
-            CONF_THEME_COLOR,
-            default=str(opts.get(CONF_THEME_COLOR) or DEFAULT_THEME_COLOR),
-        ): _TEXT,
-        vol.Optional(
-            CONF_CLIMATE_FANS,
-            default=bool(opts.get(CONF_CLIMATE_FANS, True)),
-        ): _BOOL,
-        vol.Optional(
-            CONF_HEAT_ONLY,
-            default=bool(opts.get(CONF_HEAT_ONLY, False)),
-        ): _BOOL,
-    }
-    if include_extras:
-        fields.update(
-            _optional_entity_field(
-                CONF_HOUSE_MODE_ENTITY,
-                opts,
-                ["input_boolean", "input_select", "switch", "select"],
-            )
-        )
-        fields[
+def basics_schema(opts: Mapping[str, Any]) -> vol.Schema:
+    """House name / locale / theme only."""
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_HOUSE_NAME,
+                default=str(opts.get(CONF_HOUSE_NAME) or DEFAULT_HOUSE_NAME),
+            ): _TEXT,
+            vol.Required(
+                CONF_LOCALE,
+                default=str(opts.get(CONF_LOCALE) or DEFAULT_LOCALE),
+            ): _LOCALE,
             vol.Optional(
-                CONF_PUBLIC_HOSTNAMES,
-                default=str(opts.get(CONF_PUBLIC_HOSTNAMES) or ""),
-            )
-        ] = _TEXT
-    return vol.Schema(fields)
+                CONF_THEME_COLOR,
+                default=str(opts.get(CONF_THEME_COLOR) or DEFAULT_THEME_COLOR),
+            ): _TEXT,
+            vol.Optional(
+                CONF_CLIMATE_FANS,
+                default=bool(opts.get(CONF_CLIMATE_FANS, True)),
+            ): _BOOL,
+            vol.Optional(
+                CONF_HEAT_ONLY,
+                default=bool(opts.get(CONF_HEAT_ONLY, False)),
+            ): _BOOL,
+        }
+    )
 
 
-def climate_schema(opts: Mapping[str, Any]) -> vol.Schema:
+def entities_schema(opts: Mapping[str, Any]) -> vol.Schema:
+    """All day-to-day entity pickers on one screen (visible immediately)."""
     fields: dict[Any, Any] = {}
+    fields.update(
+        _optional_entity_field(
+            CONF_HOUSE_MODE_ENTITY,
+            opts,
+            ["input_boolean", "input_select", "switch", "select"],
+        )
+    )
     fields.update(_optional_multi_field(CONF_CLIMATES, opts, "climate"))
     fields.update(_optional_multi_field(CONF_LIGHTS, opts, "light"))
     fields.update(_optional_multi_field(CONF_SCENES, opts, "scene"))
     fields.update(_optional_multi_field(CONF_POOL_LIGHTS, opts, "light"))
-    return vol.Schema(fields)
-
-
-def access_schema(opts: Mapping[str, Any]) -> vol.Schema:
-    fields: dict[Any, Any] = {}
     fields.update(_optional_multi_field(CONF_LOCKS, opts, "lock"))
     fields.update(_optional_multi_field(CONF_GATES, opts, ["cover", "switch"]))
     fields.update(_optional_multi_field(CONF_GARAGES, opts, ["cover", "switch"]))
@@ -173,6 +163,15 @@ def access_schema(opts: Mapping[str, Any]) -> vol.Schema:
             CONF_CHARGERS, opts, ["sensor", "binary_sensor", "switch"]
         )
     )
+    fields.update(_optional_entity_field(CONF_OUTDOOR_TEMPERATURE, opts, "sensor"))
+    fields.update(_optional_entity_field(CONF_POOL_TEMPERATURE, opts, "sensor"))
+    fields.update(_optional_entity_field(CONF_POOL_PH, opts, "sensor"))
+    fields[
+        vol.Optional(
+            CONF_PUBLIC_HOSTNAMES,
+            default=str(opts.get(CONF_PUBLIC_HOSTNAMES) or ""),
+        )
+    ] = _TEXT
     return vol.Schema(fields)
 
 
@@ -201,82 +200,16 @@ def media_schema(opts: Mapping[str, Any]) -> vol.Schema:
     return vol.Schema(fields)
 
 
-def sensors_schema(opts: Mapping[str, Any]) -> vol.Schema:
+def configure_schema(opts: Mapping[str, Any]) -> vol.Schema:
+    """Single Configure screen: basics + entity pickers."""
     fields: dict[Any, Any] = {}
-    fields.update(_optional_entity_field(CONF_OUTDOOR_TEMPERATURE, opts, "sensor"))
-    fields.update(_optional_entity_field(CONF_POOL_TEMPERATURE, opts, "sensor"))
-    fields.update(_optional_entity_field(CONF_POOL_PH, opts, "sensor"))
+    fields.update(basics_schema(opts).schema)
+    fields.update(entities_schema(opts).schema)
     return vol.Schema(fields)
 
 
-class _EntityWizardMixin:
-    """Shared house → climate → access → media → sensors steps."""
-
-    _data: dict[str, Any]
-
-    def _finish_entry(self) -> ConfigFlowResult:
-        cleaned = _clean_options(self._data)
-        title = str(cleaned.get(CONF_HOUSE_NAME) or DEFAULT_HOUSE_NAME)
-        return self.async_create_entry(title=title, data={}, options=cleaned)  # type: ignore[attr-defined]
-
-    async def async_step_house(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        if user_input is not None:
-            self._data.update(user_input)
-            return await self.async_step_climate()
-        return self.async_show_form(  # type: ignore[attr-defined]
-            step_id="house",
-            data_schema=house_schema(self._data, include_extras=True),
-        )
-
-    async def async_step_climate(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        if user_input is not None:
-            self._data.update(user_input)
-            return await self.async_step_access()
-        return self.async_show_form(  # type: ignore[attr-defined]
-            step_id="climate",
-            data_schema=climate_schema(self._data),
-        )
-
-    async def async_step_access(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        if user_input is not None:
-            self._data.update(user_input)
-            return await self.async_step_media()
-        return self.async_show_form(  # type: ignore[attr-defined]
-            step_id="access",
-            data_schema=access_schema(self._data),
-        )
-
-    async def async_step_media(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        if user_input is not None:
-            self._data.update(user_input)
-            return await self.async_step_sensors()
-        return self.async_show_form(  # type: ignore[attr-defined]
-            step_id="media",
-            data_schema=media_schema(self._data),
-        )
-
-    async def async_step_sensors(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        if user_input is not None:
-            self._data.update(user_input)
-            return self._finish_entry()
-        return self.async_show_form(  # type: ignore[attr-defined]
-            step_id="sensors",
-            data_schema=sensors_schema(self._data),
-        )
-
-
-class HaHomeUiConfigFlow(_EntityWizardMixin, ConfigFlow, domain=DOMAIN):
-    """Initial setup — walks through entity pickers, then creates one entry."""
+class HaHomeUiConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Initial setup — basics, then entities, then TV/sound."""
 
     VERSION = 1
 
@@ -290,16 +223,35 @@ class HaHomeUiConfigFlow(_EntityWizardMixin, ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured()
         if user_input is not None:
             self._data.update(user_input)
-            return await self.async_step_climate()
+            return await self.async_step_entities()
         return self.async_show_form(
             step_id="user",
-            data_schema=house_schema(self._data, include_extras=False),
+            data_schema=basics_schema(self._data),
         )
 
-    def _finish_entry(self) -> ConfigFlowResult:
-        cleaned = _clean_options(self._data)
-        title = str(cleaned.get(CONF_HOUSE_NAME) or DEFAULT_HOUSE_NAME)
-        return self.async_create_entry(title=title, data={}, options=cleaned)
+    async def async_step_entities(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            self._data.update(user_input)
+            return await self.async_step_media()
+        return self.async_show_form(
+            step_id="entities",
+            data_schema=entities_schema(self._data),
+        )
+
+    async def async_step_media(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            self._data.update(user_input)
+            cleaned = _clean_options(self._data)
+            title = str(cleaned.get(CONF_HOUSE_NAME) or DEFAULT_HOUSE_NAME)
+            return self.async_create_entry(title=title, data={}, options=cleaned)
+        return self.async_show_form(
+            step_id="media",
+            data_schema=media_schema(self._data),
+        )
 
     @staticmethod
     @callback
@@ -307,8 +259,8 @@ class HaHomeUiConfigFlow(_EntityWizardMixin, ConfigFlow, domain=DOMAIN):
         return HaHomeUiOptionsFlow()
 
 
-class HaHomeUiOptionsFlow(_EntityWizardMixin, OptionsFlow):
-    """Reconfigure entities later via the integration Configure button."""
+class HaHomeUiOptionsFlow(OptionsFlow):
+    """Configure button: entities visible on the first screen, then TV/sound."""
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
@@ -323,9 +275,24 @@ class HaHomeUiOptionsFlow(_EntityWizardMixin, OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """First Configure screen — house settings + all entity multi-pickers."""
         self._opts()
-        return await self.async_step_house(user_input)
+        if user_input is not None:
+            self._data.update(user_input)
+            return await self.async_step_media()
+        return self.async_show_form(
+            step_id="init",
+            data_schema=configure_schema(self._data),
+        )
 
-    def _finish_entry(self) -> ConfigFlowResult:
-        cleaned = _clean_options(self._data)
-        return self.async_create_entry(title="", data=cleaned)
+    async def async_step_media(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        self._opts()
+        if user_input is not None:
+            self._data.update(user_input)
+            return self.async_create_entry(title="", data=_clean_options(self._data))
+        return self.async_show_form(
+            step_id="media",
+            data_schema=media_schema(self._data),
+        )
