@@ -16,30 +16,35 @@ Basée sur le look & feel de l’app Maison Usvegliu, sans logique location.
 5. Redémarrer Home Assistant
 6. Paramètres → Appareils & services → **Ajouter une intégration** → **HA Home UI**
 
-> HACS installe depuis une **release GitHub**. Après merge sur `main`, crée une release `v0.1.0` (tag = version du `manifest.json`).
+## Choisir les entités
 
-## Installation manuelle
+Pendant l’ajout, HA enchaîne plusieurs écrans : clim/lumières → accès → TV/son → capteurs.
 
-1. Copier `custom_components/ha_home_ui/` dans `/config/custom_components/ha_home_ui/`
-2. Redémarrer Home Assistant
-3. Ajouter l’intégration **HA Home UI**
+Pour modifier plus tard :
 
-## Configuration
+1. Paramètres → **Appareils & services**
+2. Ouvrir **HA Home UI**
+3. Cliquer **Configurer** (roue dentée)
+4. Repasser les écrans et valider
 
-1. Dans les options de l’intégration, sélectionner les entités (clim, lumières, accès, TV, son, piscine…)
-2. Appeler le service `ha_home_ui.house_link` pour obtenir le lien tablette
+## Ouvrir l’interface tablette
 
-## Lien tablette iPad
+Après installation, une **notification** Home Assistant affiche le lien.
 
-Ouvrir sur le Wi‑Fi de la maison :
+Sinon :
+
+1. Ouvrir l’entité **Lien tablette** (capteur créé par l’intégration)
+2. Ou Developer Tools → Services → `ha_home_ui.house_link` → Call
+
+Sur l’iPad (Wi‑Fi maison) :
 
 ```text
 http://<IP-HA>:8123/ha_home_ui/house/<token>
 ```
 
-Puis sur iPad : Partager → Sur l’écran d’accueil.
+Puis : Partager → Sur l’écran d’accueil.
 
-Le token est stable. Le service `ha_home_ui.house_link` avec `rotate: true` le régénère.
+Le token est stable. `ha_home_ui.house_link` avec `rotate: true` le régénère.
 
 ## Sécurité
 
@@ -58,3 +63,8 @@ Le token est stable. Le service `ha_home_ui.house_link` avec `rotate: true` le r
 - TV (slots nommés + télécommande)
 - Piscine (si entités présentes)
 - Infos minimales
+
+## Cohabitation Usvegliu
+
+`ha_home_ui` et `usvegliu` peuvent tourner ensemble (domaines / URLs / stockage séparés).
+Sur l’iPad mural, utilise uniquement le lien `ha_home_ui`.

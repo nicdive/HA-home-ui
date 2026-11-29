@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "HA Home UI",
-        "description": "Interface murale Maison pour tablette iPad (LAN / PWA).",
+        "description": "Interface murale Maison pour tablette iPad (LAN / PWA). Les écrans suivants servent à choisir les entités.",
         "data": {
           "house_name": "Nom de la maison",
           "locale": "Langue",
@@ -11,14 +11,7 @@
           "climate_fans": "Afficher la ventilation",
           "heat_only": "Chauffage uniquement"
         }
-      }
-    },
-    "abort": {
-      "already_configured": "HA Home UI est déjà configuré."
-    }
-  },
-  "options": {
-    "step": {
+      },
       "house": {
         "title": "Maison",
         "data": {
@@ -33,6 +26,7 @@
       },
       "climate": {
         "title": "Clim & lumières",
+        "description": "Choisis les thermostats, lumières et scènes visibles sur la tablette.",
         "data": {
           "climates": "Thermostats",
           "lights": "Lumières",
@@ -65,6 +59,71 @@
           "pool_temperature": "Température piscine",
           "pool_ph": "pH piscine"
         }
+      }
+    },
+    "abort": {
+      "already_configured": "HA Home UI est déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "house": {
+        "title": "Maison",
+        "data": {
+          "house_name": "Nom de la maison",
+          "locale": "Langue",
+          "theme_color": "Couleur de thème",
+          "climate_fans": "Afficher la ventilation",
+          "heat_only": "Chauffage uniquement",
+          "house_mode_entity": "Entité mode maison (chaud/froid)",
+          "public_hostnames": "Noms d’hôte publics à bloquer (CSV)"
+        }
+      },
+      "climate": {
+        "title": "Clim & lumières",
+        "description": "Choisis les thermostats, lumières et scènes visibles sur la tablette.",
+        "data": {
+          "climates": "Thermostats",
+          "lights": "Lumières",
+          "scenes": "Scènes",
+          "pool_lights": "Lumières piscine"
+        }
+      },
+      "access": {
+        "title": "Accès",
+        "data": {
+          "locks": "Serrures",
+          "gates": "Portails",
+          "garages": "Garages",
+          "shutters": "Volets",
+          "alarms": "Alarmes",
+          "alarm_code": "Code alarme",
+          "doorbells": "Sonnettes",
+          "cameras": "Caméras",
+          "chargers": "Bornes"
+        }
+      },
+      "media": {
+        "title": "TV & son",
+        "description": "4 slots TV et 6 zones son nommées."
+      },
+      "sensors": {
+        "title": "Capteurs",
+        "data": {
+          "outdoor_temperature": "Température extérieure",
+          "pool_temperature": "Température piscine",
+          "pool_ph": "pH piscine"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "tablet_url": {
+        "name": "Lien tablette"
+      },
+      "tablet_path": {
+        "name": "Chemin tablette"
       }
     }
   }
