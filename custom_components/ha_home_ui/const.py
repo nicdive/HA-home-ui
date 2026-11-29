@@ -6,6 +6,7 @@ from typing import Final
 DOMAIN: Final = "ha_home_ui"
 STORAGE_VERSION: Final = 1
 STORAGE_KEY: Final = f"{DOMAIN}.runtime"
+PLATFORMS: Final = ["sensor"]
 
 CONF_HOUSE_NAME: Final = "house_name"
 CONF_LOCALE: Final = "locale"

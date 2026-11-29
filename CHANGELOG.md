@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Assistant d’ajout multi-écrans : choix des entités dès l’installation
+- Capteur **Lien tablette** + notification persistante avec l’URL Maison
+- README : où cliquer pour Configurer / ouvrir l’interface
+
 ## 0.1.1
 
 - Fix crash 500 au chargement du flux de configuration sur Home Assistant récent
