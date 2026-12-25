@@ -28,6 +28,11 @@
   let alarmConfirm = null;
   /** Active light dim drag: { id, listKey, lastSent, pointerId } or null. */
   let dimDrag = null;
+  /** Open now-playing sheet: speaker entity_id or null. */
+  let nowPlayingId = null;
+  /** Active seek drag: { id, pointerId } or null. */
+  let seekDrag = null;
+  let nowTick = null;
 
   function readToken() {
     const path = window.location.pathname.replace(/\/+$/, "");
@@ -372,6 +377,14 @@
       mute_all: "Tout couper",
       mute: "Muet",
       unmute: "Son",
+      sound_playing: "En lecture",
+      sound_paused: "En pause",
+      sound_idle: "Libre",
+      sound_now: "En lecture",
+      sound_open_now: "Voir la lecture",
+      sound_seek_back: "−15 s",
+      sound_seek_fwd: "+15 s",
+      sound_seek_unavailable: "Cette source ne permet pas de se déplacer dans le morceau.",
       empty_climate: "Aucun thermostat configuré.",
       empty_lights: "Aucune lumière configurée.",
       other_room: "Autre",
@@ -491,9 +504,17 @@
       light_on: "On",
       light_off: "Off",
       water: "Water",
-      mute_all: "Mute all",
+      mute_all: "Stop all",
       mute: "Mute",
       unmute: "Sound",
+      sound_playing: "Playing",
+      sound_paused: "Paused",
+      sound_idle: "Idle",
+      sound_now: "Now playing",
+      sound_open_now: "Open now playing",
+      sound_seek_back: "−15 s",
+      sound_seek_fwd: "+15 s",
+      sound_seek_unavailable: "This source cannot skip within the track.",
       empty_climate: "No thermostat configured.",
       empty_lights: "No lights configured.",
       other_room: "Other",
@@ -1531,11 +1552,137 @@
     return `<div class="access-list">${doorbellRows.join("")}${lockRows.join("")}${coverRows.join("")}${shutterBlock}${alarmRows.join("")}${chargerRows.join("")}</div>`;
   }
 
+  function speakerMuteIcon(muted) {
+    const mark = muted
+      ? '<path d="M16.4 8.6 L21.2 15.4 M21.2 8.6 L16.4 15.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+      : '<path d="M15.4 9.2 C16.8 10.4 16.8 13.6 15.4 14.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M17.4 7.2 C19.8 9.2 19.8 14.8 17.4 16.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>';
+    return `<svg class="sound-mute-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 9 H7.6 L12.4 4.6 V19.4 L7.6 15 H3.8 Z" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>${mark}</svg>`;
+  }
+
+  function speakerMuteButton(item, act) {
+    const muted = Boolean(item && item.muted);
+    const label = muted ? t("unmute") : t("mute");
+    return `<button class="sound-mute${muted ? " is-muted" : ""}" type="button" data-act="${escapeAttr(act)}" data-id="${escapeAttr(item.entity_id)}" data-cmd="${muted ? "unmute" : "mute"}" aria-label="${escapeAttr(label)}" aria-pressed="${muted ? "true" : "false"}">${speakerMuteIcon(muted)}</button>`;
+  }
+
   function speakerStatus(item) {
-    if (item.muted) return "Muet";
-    if (item.state === "playing") return "En lecture";
-    if (item.state === "paused") return "En pause";
-    return "Libre";
+    if (item.state === "playing") return t("sound_playing");
+    if (item.state === "paused") return t("sound_paused");
+    return t("sound_idle");
+  }
+
+  function speakerStatusControl(item) {
+    const label = escapeHtml(speakerStatus(item));
+    if (item.state === "playing") {
+      return `<button class="sound-status" type="button" data-act="sound" data-id="${escapeAttr(item.entity_id)}" data-cmd="pause">${label}</button>`;
+    }
+    if (item.state === "paused") {
+      return `<button class="sound-status" type="button" data-act="sound" data-id="${escapeAttr(item.entity_id)}" data-cmd="play">${label}</button>`;
+    }
+    return `<span class="sound-status">${label}</span>`;
+  }
+
+  function soundArtSrc(item) {
+    if (!item || !item.has_artwork || !token) return "";
+    return (
+      `/api/ha_home_ui/house/media-art?entity_id=${encodeURIComponent(item.entity_id)}` +
+      `&token=${encodeURIComponent(token)}&v=${encodeURIComponent(item.artwork_id || "")}`
+    );
+  }
+
+  function soundNowPlaying(item) {
+    if (!item || (item.state !== "playing" && item.state !== "paused")) return "";
+    const title = String(item.media_title || "").trim();
+    const artist = String(item.media_artist || "").trim();
+    if (artist && title) return `${artist} — ${title}`;
+    return title || artist;
+  }
+
+  function speakerIsLive(item) {
+    return Boolean(item && (item.state === "playing" || item.state === "paused"));
+  }
+
+  function speakerDuration(item) {
+    const duration = Number(item && item.media_duration);
+    return Number.isFinite(duration) && duration > 0 ? duration : 0;
+  }
+
+  function speakerPosition(item) {
+    if (!item) return 0;
+    let pos = Number(item.media_position);
+    if (!Number.isFinite(pos) || pos < 0) pos = 0;
+    if (item.state === "playing") {
+      const stamped = Number(item.media_position_updated_at);
+      if (Number.isFinite(stamped) && stamped > 0) {
+        pos += Math.max(0, Date.now() / 1000 - stamped);
+      }
+    }
+    const duration = speakerDuration(item);
+    if (duration) pos = Math.min(duration, pos);
+    return pos;
+  }
+
+  function formatClock(seconds) {
+    const total = Math.max(0, Math.floor(Number(seconds) || 0));
+    const mins = Math.floor(total / 60);
+    const secs = total % 60;
+    return `${mins}:${String(secs).padStart(2, "0")}`;
+  }
+
+  function soundArtMarkup(item) {
+    const art = soundArtSrc(item);
+    if (art) {
+      return `<img class="sound-art" alt="" src="${escapeAttr(art)}" />`;
+    }
+    return `<span class="sound-art sound-art-fallback" aria-hidden="true"></span>`;
+  }
+
+  function speakerById(id) {
+    return ((state && state.speakers) || []).find((item) => item.entity_id === id) || null;
+  }
+
+  function nowPlayingPopup() {
+    if (!nowPlayingId) return "";
+    const item = speakerById(nowPlayingId);
+    if (!speakerIsLive(item)) return "";
+    const now = soundNowPlaying(item) || item.name;
+    const duration = speakerDuration(item);
+    const position = speakerPosition(item);
+    const ratio = duration ? Math.max(0, Math.min(1, position / duration)) : 0;
+    const canSeek = Boolean(item.can_seek && duration);
+    const seekBlock = duration
+      ? `<div class="now-seek${canSeek ? " can-seek" : ""}" data-seek-id="${escapeAttr(item.entity_id)}">
+          <div class="now-seek-track" role="${canSeek ? "slider" : "progressbar"}" ${
+            canSeek
+              ? `tabindex="0" aria-valuemin="0" aria-valuemax="${Math.round(duration)}" aria-valuenow="${Math.round(position)}" aria-label="${escapeAttr(t("sound_now"))}"`
+              : `aria-valuemin="0" aria-valuemax="${Math.round(duration)}" aria-valuenow="${Math.round(position)}"`
+          }>
+            <span class="now-seek-fill" style="width:${(ratio * 100).toFixed(2)}%"></span>
+          </div>
+          <div class="now-seek-times">
+            <span class="now-seek-pos">${escapeHtml(formatClock(position))}</span>
+            <span class="now-seek-dur">${escapeHtml(formatClock(duration))}</span>
+          </div>
+        </div>`
+      : "";
+    const skips = canSeek
+      ? `<div class="now-skips">
+          <button class="now-skip" type="button" data-act="sound-seek" data-id="${escapeAttr(item.entity_id)}" data-cmd="back">${escapeHtml(t("sound_seek_back"))}</button>
+          <button class="now-skip" type="button" data-act="sound-seek" data-id="${escapeAttr(item.entity_id)}" data-cmd="fwd">${escapeHtml(t("sound_seek_fwd"))}</button>
+        </div>`
+      : duration
+        ? `<p class="now-seek-note">${escapeHtml(t("sound_seek_unavailable"))}</p>`
+        : "";
+    return `<aside class="now-pop" role="dialog" aria-modal="true" aria-label="${escapeAttr(t("sound_now"))}">
+      <div class="now-pop-card">
+        <p class="now-pop-kicker">${escapeHtml(item.name)}</p>
+        <div class="now-pop-art">${soundArtMarkup(item)}</div>
+        <p class="now-pop-title">${escapeHtml(now)}</p>
+        ${seekBlock}
+        ${skips}
+        <button class="now-pop-close" type="button" data-act="sound-now-close">${escapeHtml(t("close"))}</button>
+      </div>
+    </aside>`;
   }
 
   function soundSection() {
@@ -1544,20 +1691,33 @@
     const zones = speakers
       .map((item) => {
         const live = item.state === "playing" && !item.muted;
+        const now = soundNowPlaying(item);
+        const openable = speakerIsLive(item);
+        const art = openable
+          ? `<button class="sound-art-btn" type="button" data-act="sound-now" data-id="${escapeAttr(item.entity_id)}" aria-label="${escapeAttr(t("sound_open_now"))}">${soundArtMarkup(item)}</button>`
+          : "";
         return `<section class="sound-zone${live ? " live" : ""}">
           <div class="sound-top">
-            <div class="sound-name">${escapeHtml(item.name)}</div>
-            <button class="sound-status" type="button" data-act="sound" data-id="${escapeAttr(item.entity_id)}" data-cmd="${item.state === "playing" ? "pause" : "play"}">${escapeHtml(speakerStatus(item))}</button>
+            ${art}
+            <div class="sound-copy">
+              <div class="sound-name">${escapeHtml(item.name)}</div>
+              ${
+                now
+                  ? `<button class="sound-now" type="button" data-act="sound-now" data-id="${escapeAttr(item.entity_id)}">${escapeHtml(now)}</button>`
+                  : ""
+              }
+            </div>
+            ${speakerStatusControl(item)}
           </div>
           <div class="sound-vol">
-            <button class="chevron" type="button" data-act="sound-vol" data-id="${escapeAttr(item.entity_id)}" data-cmd="down" aria-label="Moins fort">
+            <button class="chevron" type="button" data-act="sound-vol" data-id="${escapeAttr(item.entity_id)}" data-cmd="down" aria-label="${escapeAttr(t("less"))}">
               <svg width="10" height="16" viewBox="0 0 10 16"><path d="M8 1 L2 8 L8 15" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <span>${escapeHtml(String(item.volume || 0))} %</span>
-            <button class="chevron" type="button" data-act="sound-vol" data-id="${escapeAttr(item.entity_id)}" data-cmd="up" aria-label="Plus fort">
+            <button class="chevron" type="button" data-act="sound-vol" data-id="${escapeAttr(item.entity_id)}" data-cmd="up" aria-label="${escapeAttr(t("more"))}">
               <svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 1 L8 8 L2 15" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <button class="sound-mute" type="button" data-act="sound" data-id="${escapeAttr(item.entity_id)}" data-cmd="${item.muted ? "unmute" : "mute"}">${escapeHtml(item.muted ? t("unmute") : t("mute"))}</button>
+            ${speakerMuteButton(item, "sound")}
           </div>
         </section>`;
       })
@@ -1666,8 +1826,6 @@
     const on = item.state === "on";
     const powerCmd = on ? "off" : "on";
     const powerLabel = on ? t("tv_off") : t("tv_on");
-    const muteCmd = item.muted ? "unmute" : "mute";
-    const muteLabel = item.muted ? t("unmute") : t("mute");
     const remoteDisabled = item.supports_remote === false;
     return `${pageHead(item.name, t("tv_remote"))}
       <div class="tv-remote${on ? " live" : ""}">
@@ -1701,7 +1859,7 @@
           <button class="chevron" type="button" data-act="tv" data-id="${escapeAttr(item.entity_id)}" data-cmd="volume_up" aria-label="${escapeAttr(t("more"))}">
             <svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 1 L8 8 L2 15" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
-          <button class="sound-mute" type="button" data-act="tv" data-id="${escapeAttr(item.entity_id)}" data-cmd="${muteCmd}">${escapeHtml(muteLabel)}</button>
+          ${speakerMuteButton(item, "tv")}
         </div>
       </div>`;
   }
@@ -1718,7 +1876,7 @@
   }
 
   function appChrome(inner, withBack) {
-    return `<div class="shell${withBack ? " shell-room" : ""}">${brandBar(withBack)}<main class="stage">${inner}</main>${withBack ? "" : dock()}${visioPopup()}${alarmConfirmPopup()}</div>`;
+    return `<div class="shell${withBack ? " shell-room" : ""}">${brandBar(withBack)}<main class="stage">${inner}</main>${withBack ? "" : dock()}${visioPopup()}${alarmConfirmPopup()}${nowPlayingPopup()}</div>`;
   }
 
   function syncShellOverlay(selector, html) {
@@ -1814,6 +1972,7 @@
         bind(stage);
         syncShellOverlay(".visio-pop", visioPopup());
         syncShellOverlay(".confirm-pop", alarmConfirmPopup());
+        syncNowPlayingChrome();
         pinDockFlush();
         return;
       }
@@ -1823,7 +1982,144 @@
     root.innerHTML = appChrome(body, withBack);
     restoreBrandLogo(keepLogo);
     bind();
+    syncNowPlayingChrome();
     pinDockFlush();
+  }
+
+  function syncNowPlayingChrome() {
+    if (nowPlayingId) {
+      const item = speakerById(nowPlayingId);
+      if (!speakerIsLive(item) || screen !== "sound") nowPlayingId = null;
+    }
+    syncShellOverlay(".now-pop", nowPlayingPopup());
+    bindSeekBars(root);
+    bindArtFallbacks(root);
+    scheduleNowTick();
+  }
+
+  function bindSeekBars(scope) {
+    const target = scope || root;
+    target.querySelectorAll(".now-seek.can-seek .now-seek-track").forEach((track) => {
+      if (track.dataset.seekBound === "1") return;
+      track.dataset.seekBound = "1";
+      track.addEventListener("pointerdown", onSeekPointerDown);
+    });
+    const overlay = root.querySelector(".now-pop");
+    if (overlay && overlay.dataset.backdropBound !== "1") {
+      overlay.dataset.backdropBound = "1";
+      overlay.addEventListener("click", (event) => {
+        if (event.target === overlay) {
+          nowPlayingId = null;
+          render();
+        }
+      });
+    }
+  }
+
+  function onSeekPointerDown(event) {
+    if (event.button != null && event.button !== 0) return;
+    const track = event.currentTarget;
+    const wrap = track.closest(".now-seek");
+    const id = wrap && wrap.getAttribute("data-seek-id");
+    const speaker = speakerById(id);
+    const duration = speakerDuration(speaker);
+    if (!id || !speaker || !speaker.can_seek || !duration) return;
+    event.preventDefault();
+    seekDrag = { id, pointerId: event.pointerId, track, duration };
+    track.setPointerCapture(event.pointerId);
+    paintSeek(track, seekRatio(track, event.clientX) * duration, duration);
+    track.addEventListener("pointermove", onSeekPointerMove);
+    track.addEventListener("pointerup", onSeekPointerUp);
+    track.addEventListener("pointercancel", onSeekPointerUp);
+  }
+
+  function onSeekPointerMove(event) {
+    if (!seekDrag || seekDrag.pointerId !== event.pointerId) return;
+    paintSeek(
+      seekDrag.track,
+      seekRatio(seekDrag.track, event.clientX) * seekDrag.duration,
+      seekDrag.duration
+    );
+  }
+
+  function onSeekPointerUp(event) {
+    if (!seekDrag || seekDrag.pointerId !== event.pointerId) return;
+    const track = seekDrag.track;
+    const id = seekDrag.id;
+    const duration = seekDrag.duration;
+    const next = seekRatio(track, event.clientX) * duration;
+    track.removeEventListener("pointermove", onSeekPointerMove);
+    track.removeEventListener("pointerup", onSeekPointerUp);
+    track.removeEventListener("pointercancel", onSeekPointerUp);
+    seekDrag = null;
+    commitSeek(id, next);
+  }
+
+  function scheduleNowTick() {
+    if (nowTick) {
+      clearInterval(nowTick);
+      nowTick = null;
+    }
+    if (!nowPlayingId) return;
+    const item = speakerById(nowPlayingId);
+    if (!item || item.state !== "playing" || !speakerDuration(item)) return;
+    nowTick = setInterval(() => {
+      if (seekDrag) return;
+      const current = speakerById(nowPlayingId);
+      if (!current || current.state !== "playing") return;
+      const pop = root.querySelector(".now-pop");
+      const track = pop && pop.querySelector(".now-seek-track");
+      paintSeek(track, speakerPosition(current), speakerDuration(current));
+    }, 500);
+  }
+
+  function paintSeek(track, position, duration) {
+    if (!track || !duration) return;
+    const ratio = Math.max(0, Math.min(1, position / duration));
+    const fill = track.querySelector(".now-seek-fill");
+    if (fill) fill.style.width = `${(ratio * 100).toFixed(2)}%`;
+    track.setAttribute("aria-valuenow", String(Math.round(position)));
+    const pop = track.closest(".now-pop");
+    const posEl = pop && pop.querySelector(".now-seek-pos");
+    if (posEl) posEl.textContent = formatClock(position);
+  }
+
+  function seekRatio(track, clientX) {
+    const rect = track.getBoundingClientRect();
+    if (rect.width <= 0) return 0;
+    return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  }
+
+  function commitSeek(id, position) {
+    const speaker = speakerById(id);
+    if (!speaker || !speaker.can_seek) return;
+    const duration = speakerDuration(speaker);
+    if (!duration) return;
+    const next = Math.max(0, Math.min(duration, position));
+    commandEntity(
+      "speakers",
+      id,
+      "seek",
+      {
+        media_position: next,
+        media_position_updated_at: Date.now() / 1000,
+      },
+      { value: next }
+    );
+  }
+
+  function bindArtFallbacks(scope) {
+    const target = scope || root;
+    target.querySelectorAll("img.sound-art").forEach((img) => {
+      if (img.dataset.artBound === "1") return;
+      img.dataset.artBound = "1";
+      img.addEventListener("error", () => {
+        const fallback = document.createElement("span");
+        fallback.className = "sound-art sound-art-fallback";
+        fallback.setAttribute("aria-hidden", "true");
+        img.replaceWith(fallback);
+      });
+    });
   }
 
   function bind(scope) {
@@ -1835,6 +2131,8 @@
       el.addEventListener("mousedown", (event) => event.preventDefault());
     });
     bindLightDimmers(target);
+    bindSeekBars(target);
+    bindArtFallbacks(target);
   }
 
   function stepBrightness(pct) {
@@ -2207,12 +2505,30 @@
       return;
     }
     if (act === "sound-cut") {
+      nowPlayingId = null;
       ((state && state.speakers) || []).forEach((item) => {
         commandEntity("speakers", item.entity_id, "stop", {
           state: "idle",
           muted: false,
         });
       });
+      return;
+    }
+    if (act === "sound-now") {
+      nowPlayingId = id;
+      render();
+      return;
+    }
+    if (act === "sound-now-close") {
+      nowPlayingId = null;
+      render();
+      return;
+    }
+    if (act === "sound-seek") {
+      const speaker = speakerById(id);
+      if (!speaker || !speaker.can_seek) return;
+      const delta = button.getAttribute("data-cmd") === "fwd" ? 15 : -15;
+      commitSeek(id, speakerPosition(speaker) + delta);
       return;
     }
     if (act === "sound") {
@@ -2224,6 +2540,7 @@
         return;
       }
       if (cmd === "play") {
+        if (speaker.state !== "paused") return;
         commandEntity("speakers", id, "play", { state: "playing", muted: false });
         return;
       }
@@ -2356,7 +2673,7 @@
       visioDismissed = false;
     }
     scheduleSnapshotRefresh();
-    if (dimDrag) return;
+    if (dimDrag || seekDrag) return;
     render();
   }
 

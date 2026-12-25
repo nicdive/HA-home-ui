@@ -36,6 +36,7 @@ from .entity_kinds import (
     is_tv_remote_command,
 )
 from .guest_tv import async_ensure_neo_route, mapping_for_atv
+from .speaker_media import speaker_now_playing, speaker_seek_position, speaker_view_state
 
 _LOGGER = logging.getLogger(__name__)
 _WWW = Path(__file__).resolve().parent / "www"
@@ -75,6 +76,7 @@ def async_setup_http(hass: Any) -> None:
     hass.http.register_view(HouseClimateView())
     hass.http.register_view(HouseCommandView())
     hass.http.register_view(HouseSnapshotView())
+    hass.http.register_view(HouseMediaArtView())
     register = getattr(hass.http, "async_register_static_paths", None)
     if register is not None:
         from homeassistant.components.http import StaticPathConfig
@@ -445,9 +447,10 @@ def _serialize_speaker(hass: Any, entity_id: str, name: str | None = None) -> di
     return {
         "entity_id": entity_id,
         "name": name or str(state.attributes.get("friendly_name") or entity_id),
-        "state": str(state.state),
-        "volume": 0 if volume is None else int(round(volume * 100)),
+        "state": speaker_view_state(str(state.state)),
+        "volume": 0 if volume is None else int(round(max(0.0, min(1.0, volume)) * 100)),
         "muted": bool(state.attributes.get("is_volume_muted")),
+        **speaker_now_playing(str(state.state), state.attributes),
     }
 
 
@@ -651,6 +654,29 @@ async def _async_speaker_command(hass: Any, entity_id: str, action: str, value: 
             "media_player", "volume_mute", {**data, "is_volume_muted": False}, blocking=True
         )
         return
+    if action == "seek":
+        state = hass.states.get(entity_id)
+        now = speaker_now_playing(
+            str(state.state) if state is not None else None,
+            state.attributes if state is not None else None,
+        )
+        if not now.get("can_seek"):
+            raise ValueError("bad_action")
+        position = speaker_seek_position(value, now.get("media_duration"))
+        if position is None:
+            raise ValueError("bad_action")
+        await hass.services.async_call(
+            "media_player",
+            "media_seek",
+            {**data, "seek_position": position},
+            blocking=True,
+        )
+        return
+    if action == "play":
+        state = hass.states.get(entity_id)
+        # Music starts from the phone. Maison only resumes a pause.
+        if speaker_view_state(str(state.state) if state is not None else None) != "paused":
+            raise ValueError("bad_action")
     service = {"play": "media_play", "pause": "media_pause", "stop": "media_stop"}.get(action)
     if not service:
         raise ValueError("bad_action")
@@ -826,7 +852,7 @@ class HousePageView(HomeAssistantView):
         brand_name = str(brand.get("name") or "Maison")
         brand_logo = str(brand.get("logo") or f"/{DOMAIN}/static/logo.png")
         brand_color = str(brand.get("theme_color") or "#F1EBE2")
-        ver = "0.1.0"
+        ver = "0.1.7"
         from urllib.parse import quote
 
         start_path = str(request.path or "").strip() or f"/{DOMAIN}/house/{token}"
@@ -1121,3 +1147,53 @@ class HouseSnapshotView(HomeAssistantView):
         except Exception:  # noqa: BLE001
             _LOGGER.exception("Snapshot failed")
             return _json_error(self, 502, "snapshot_failed")
+
+
+def _media_player_entity(hass: Any, entity_id: str) -> Any | None:
+    """Resolve a live media_player without leaking HA auth to the browser."""
+    data = hass.data.get("media_player")
+    if data is not None and hasattr(data, "get_entity"):
+        player = data.get_entity(entity_id)
+        if player is not None:
+            return player
+    components = hass.data.get("entity_components") or {}
+    component = components.get("media_player") if isinstance(components, dict) else None
+    if component is not None and hasattr(component, "get_entity"):
+        return component.get_entity(entity_id)
+    return None
+
+
+class HouseMediaArtView(HomeAssistantView):
+    """Album art for an allowed speaker. Token in the query for <img>."""
+
+    requires_auth = False
+    cors_allowed = True
+    url = f"/api/{DOMAIN}/house/media-art"
+    name = f"api:{DOMAIN}:house_media_art"
+
+    async def get(self, request: Any) -> Any:
+        from aiohttp import web
+
+        hass, runtime, error = await _bound(request)
+        if error:
+            return _auth_error(self, error)
+        entity_id = str(request.rel_url.query.get("entity_id") or "")
+        if entity_id not in set(runtime.allowed_entity_ids()):
+            return _json_error(self, 403, "forbidden")
+        if _entity_kind(hass, entity_id, runtime.forced_kind_map()) != KIND_SPEAKER:
+            return _json_error(self, 403, "forbidden")
+        player = _media_player_entity(hass, entity_id)
+        if player is None or not hasattr(player, "async_get_media_image"):
+            return _json_error(self, 404, "missing")
+        try:
+            content, content_type = await player.async_get_media_image()
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("House media art failed")
+            return _json_error(self, 502, "artwork_failed")
+        if not content:
+            return _json_error(self, 404, "missing")
+        return web.Response(
+            body=content,
+            content_type=content_type or "image/jpeg",
+            headers={"Cache-Control": "private, max-age=30"},
+        )
