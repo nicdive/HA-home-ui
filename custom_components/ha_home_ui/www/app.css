@@ -528,6 +528,118 @@ button:active:not(:disabled) {
   text-transform: uppercase;
 }
 
+.opening-summary {
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.opening-summary.live {
+  border-color: color-mix(in srgb, var(--heat) 35%, var(--line));
+}
+
+.opening-summary-kicker {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.opening-summary-value {
+  margin-top: 4px;
+  font-family: var(--serif);
+  font-size: 22px;
+  color: var(--ink);
+}
+
+.opening-summary.live .opening-summary-value {
+  color: var(--heat);
+}
+
+.opening-group {
+  margin-bottom: 18px;
+}
+
+.opening-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.opening-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+
+.opening-tile.is-open {
+  border-color: color-mix(in srgb, var(--heat) 42%, var(--line));
+  background: color-mix(in srgb, var(--heat) 7%, var(--paper));
+}
+
+.opening-visual {
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
+  display: block;
+}
+
+.opening-name {
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ink);
+}
+
+.opening-area {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.opening-label {
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.opening-tile.is-open .opening-label {
+  color: var(--heat);
+  font-weight: 600;
+}
+
+.openings-sheet {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.openings-sheet.live .status-value {
+  color: var(--heat);
+}
+
+@media (min-width: 700px) {
+  .opening-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .opening-visual {
+    width: 112px;
+    height: 112px;
+  }
+}
+
 .confirm-pop {
   position: fixed;
   left: 0;

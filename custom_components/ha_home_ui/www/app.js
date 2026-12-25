@@ -10,7 +10,8 @@
       tab === "info" ||
       tab === "pool" ||
       tab === "sound" ||
-      tab === "tv"
+      tab === "tv" ||
+      tab === "openings"
     ) {
       return tab;
     }
@@ -77,6 +78,8 @@
       pool: '<path d="M4 16.6 C6.2 14.8 8.4 14.8 10.6 16.6 C12.8 18.4 15 18.4 17.2 16.6 C18.2 15.8 19.2 15.6 20 15.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M4 12.4 C6.2 10.6 8.4 10.6 10.6 12.4 C12.8 14.2 15 14.2 17.2 12.4 C18.2 11.6 19.2 11.4 20 11.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M8.4 7.2 C9.2 5.6 10.6 5 12 5.8 C13.4 6.6 13.8 8.2 13 9.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
       sound: '<path d="M4.6 9 H8.4 L13 4.8 V19.2 L8.4 15 H4.6 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M15.4 9.2 C16.8 10.4 16.8 13.6 15.4 14.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M17.4 7.2 C19.8 9.2 19.8 14.8 17.4 16.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
       tv: '<rect x="3.5" y="5.5" width="17" height="11.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8.5 19.2 H15.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M12 17 V19.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
+      openings:
+        '<rect x="4.2" y="4.4" width="15.6" height="15.2" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.4 V19.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8.2 12 H9.4 M14.6 12 H15.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
     };
     return `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${icons[kind] || ""}</svg>`;
   }
@@ -168,6 +171,10 @@
     return "";
   }
 
+  function hasOpenings() {
+    return Boolean(((state && state.openings) || []).length);
+  }
+
   function hasAccess() {
     return Boolean(
       ((state && state.locks) || []).length ||
@@ -211,6 +218,7 @@
     if (((state && state.lights) || []).length || ((state && state.scenes) || []).length) {
       items.push({ id: "lights", label: t("lights"), icon: "lights" });
     }
+    if (hasOpenings()) items.push({ id: "openings", label: t("openings"), icon: "openings" });
     if (hasAccess()) items.push({ id: "access", label: t("access"), icon: "access" });
     if (((state && state.speakers) || []).length) {
       items.push({ id: "sound", label: t("sound"), icon: "sound" });
@@ -281,6 +289,12 @@
       lights_on: "Allumés",
       lights_all_off: "Tout éteindre",
       access: "Accès",
+      openings: "Ouvertures",
+      openings_open: "Ouvertures ouvertes",
+      openings_clear: "Tout est fermé",
+      openings_count_one: "1 ouverture ouverte",
+      openings_count_many: "{n} ouvertures ouvertes",
+      empty_openings: "Aucune ouverture configurée.",
       sound: "Son",
       tv: "TV",
       info: "Infos",
@@ -403,6 +417,12 @@
       lights_on: "On now",
       lights_all_off: "Turn all off",
       access: "Access",
+      openings: "Openings",
+      openings_open: "Open now",
+      openings_clear: "Everything is closed",
+      openings_count_one: "1 opening open",
+      openings_count_many: "{n} openings open",
+      empty_openings: "No openings configured.",
       sound: "Sound",
       tv: "TV",
       info: "Info",
@@ -1155,7 +1175,74 @@
       </section>`
       )
       .join("");
-    return `${alarmHomeCards()}${chargerCards}`;
+    const openNow = openingItems().filter((item) => item.open);
+    const openingsCard = openNow.length
+      ? `<button class="status-sheet openings-sheet live" type="button" data-act="tab" data-id="openings">
+        <div class="status-label">${escapeHtml(t("openings"))}</div>
+        <div class="status-value">${escapeHtml(openingsCountLabel(openNow.length))}</div>
+        <div class="status-name">${escapeHtml(openNow.map((item) => item.name).slice(0, 3).join(" · "))}</div>
+      </button>`
+      : "";
+    return `${alarmHomeCards()}${openingsCard}${chargerCards}`;
+  }
+
+  function openingItems() {
+    return ((state && state.openings) || []).filter(Boolean);
+  }
+
+  function openingsCountLabel(count) {
+    if (count <= 0) return t("openings_clear");
+    if (count === 1) return t("openings_count_one");
+    return t("openings_count_many").replace("{n}", String(count));
+  }
+
+  function openingImageSrc(item) {
+    const raw = String((item && item.image) || "fenetre_simple_fermee.svg");
+    if (raw.startsWith("/")) return raw;
+    const file = raw.split("/").pop() || "fenetre_simple_fermee.svg";
+    return `/ha_home_ui/static/openings/${encodeURIComponent(file)}`;
+  }
+
+  function openingTile(item) {
+    const open = Boolean(item.open);
+    return `<article class="opening-tile${open ? " is-open" : ""}">
+      <img class="opening-visual" alt="" src="${escapeAttr(openingImageSrc(item))}" />
+      <div class="opening-name">${escapeHtml(item.name)}</div>
+      ${item.area ? `<div class="opening-area">${escapeHtml(item.area)}</div>` : ""}
+      <div class="opening-label">${escapeHtml(item.label || (open ? t("cover_open") : t("cover_closed")))}</div>
+    </article>`;
+  }
+
+  function openingsPage() {
+    const items = openingItems();
+    if (!items.length) {
+      return `${pageHead(t("openings"))}<p class="empty">${escapeHtml(t("empty_openings"))}</p>`;
+    }
+    const openNow = items.filter((item) => item.open);
+    const groups = [];
+    const byArea = new Map();
+    items.forEach((item) => {
+      const area = String(item.area || t("other_room"));
+      if (!byArea.has(area)) {
+        byArea.set(area, []);
+        groups.push(area);
+      }
+      byArea.get(area).push(item);
+    });
+    const summary = `<section class="opening-summary${openNow.length ? " live" : ""}">
+      <div class="opening-summary-kicker">${escapeHtml(openNow.length ? t("openings_open") : t("openings_clear"))}</div>
+      <div class="opening-summary-value">${escapeHtml(openingsCountLabel(openNow.length))}</div>
+    </section>`;
+    const body = groups
+      .map((area) => {
+        const tiles = byArea.get(area) || [];
+        return `<section class="opening-group">
+          <p class="light-room-title">${escapeHtml(area)}</p>
+          <div class="opening-grid">${tiles.map(openingTile).join("")}</div>
+        </section>`;
+      })
+      .join("");
+    return `${pageHead(t("openings"))}${summary}${body}`;
   }
 
   function lampGlyph(on) {
@@ -1710,6 +1797,7 @@
     if (screen === "climate") return climatePage();
     if (screen === "pool") return poolPage();
     if (screen === "lights") return lightsPage();
+    if (screen === "openings") return openingsPage();
     if (screen === "access") return accessPage();
     if (screen === "sound") return soundPage();
     if (screen === "tv") return tvPage();

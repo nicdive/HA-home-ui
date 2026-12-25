@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7
+
+- Page **Ouvertures** dans l’app Maison : tuiles illustrées (baie, fenêtre, porte, portail, garage, piscine), groupées par pièce
+- Accueil : carte si une ouverture est ouverte
+- Compatible capteurs HA et états du module Gestion des ouvertures, sans en dépendre
+
 ## 0.1.6
 
 - Branding : logo / bannière / icônes PWA remplacés par le visuel villa perso (plus Usvegliu)

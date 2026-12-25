@@ -36,6 +36,12 @@ from .entity_kinds import (
     is_tv_remote_command,
 )
 from .guest_tv import async_ensure_neo_route, mapping_for_atv
+from .opening_view import (
+    infer_opening_type,
+    opening_image,
+    opening_label,
+    parse_opening_state,
+)
 
 _LOGGER = logging.getLogger(__name__)
 _WWW = Path(__file__).resolve().parent / "www"
@@ -394,18 +400,46 @@ def _serialize_doorbell(hass: Any, entity_id: str) -> dict[str, Any] | None:
     }
 
 
-def _serialize_opening(hass: Any, entity_id: str) -> dict[str, Any] | None:
+def _serialize_opening(
+    hass: Any,
+    entity_id: str,
+    *,
+    kind: str | None = None,
+    locale: str = "fr",
+) -> dict[str, Any] | None:
     state = hass.states.get(entity_id)
     if state is None:
         return None
-    raw = str(state.state).casefold()
-    open_like = raw in {"on", "open", "opened", "true", "1"}
+    name = str(state.attributes.get("friendly_name") or entity_id)
+    device_class = str(state.attributes.get("device_class") or "")
+    opening_type = infer_opening_type(
+        name=name,
+        entity_id=entity_id,
+        device_class=device_class,
+        opening_type=str(state.attributes.get("opening_type") or ""),
+        kind=kind,
+    )
+    is_open, shutter_open = parse_opening_state(state.state, state.attributes)
+    opened = bool(is_open)
+    image = str(state.attributes.get("image") or "").strip() or opening_image(
+        opening_type, is_open, shutter_open
+    )
+    label = str(state.attributes.get("label") or "").strip() or opening_label(
+        opening_type, is_open, shutter_open, locale=locale
+    )
+    area = str(state.attributes.get("area") or "").strip() or _area_name(hass, entity_id)
     return {
         "entity_id": entity_id,
-        "name": str(state.attributes.get("friendly_name") or entity_id),
-        "device_class": str(state.attributes.get("device_class") or ""),
-        "open": open_like,
-        "state": "open" if open_like else "closed",
+        "name": str(state.attributes.get("display_name") or name),
+        "device_class": device_class,
+        "opening_type": opening_type,
+        "open": opened,
+        "shutter_open": shutter_open,
+        "state": "open" if opened else "closed",
+        "label": label,
+        "image": image,
+        "area": area,
+        "kind": kind or "opening",
     }
 
 
@@ -503,6 +537,29 @@ def _serialize_metric(hass: Any, entity_id: str, kind: str, label: str) -> dict[
     }
 
 
+def _serialize_openings(hass: Any, runtime: Any, grouped: dict[str, list[str]]) -> list[dict[str, Any]]:
+    locale = str((runtime.brand() or {}).get("locale") or "fr")
+    items: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    def add(entity_id: str, kind: str | None = None) -> None:
+        if not entity_id or entity_id in seen:
+            return
+        item = _serialize_opening(hass, entity_id, kind=kind, locale=locale)
+        if item:
+            seen.add(entity_id)
+            items.append(item)
+
+    for entity_id in _ids(grouped, KIND_OPENING):
+        add(entity_id, "opening")
+    for entity_id in _ids(grouped, KIND_GATE):
+        add(entity_id, "gate")
+    for entity_id in _ids(grouped, KIND_GARAGE):
+        add(entity_id, "garage")
+    items.sort(key=lambda row: (not row.get("open"), str(row.get("area") or ""), str(row.get("name") or "")))
+    return items
+
+
 def _serialize_house_state(hass: Any, runtime: Any) -> dict[str, Any]:
     allowed = runtime.allowed_entity_ids()
     forced = runtime.forced_kind_map()
@@ -597,9 +654,7 @@ def _serialize_house_state(hass: Any, runtime: Any) -> dict[str, Any]:
         "doorbells": [
             item for entity_id in _ids(grouped, KIND_DOORBELL) if (item := _serialize_doorbell(hass, entity_id))
         ],
-        "openings": [
-            item for entity_id in _ids(grouped, KIND_OPENING) if (item := _serialize_opening(hass, entity_id))
-        ],
+        "openings": _serialize_openings(hass, runtime, grouped),
         "cameras": [
             item for entity_id in _ids(grouped, KIND_CAMERA) if (item := _serialize_camera(hass, entity_id))
         ],
@@ -826,7 +881,7 @@ class HousePageView(HomeAssistantView):
         brand_name = str(brand.get("name") or "Maison")
         brand_logo = str(brand.get("logo") or f"/{DOMAIN}/static/logo.png")
         brand_color = str(brand.get("theme_color") or "#F1EBE2")
-        ver = "0.1.0"
+        ver = "0.1.7"
         from urllib.parse import quote
 
         start_path = str(request.path or "").strip() or f"/{DOMAIN}/house/{token}"

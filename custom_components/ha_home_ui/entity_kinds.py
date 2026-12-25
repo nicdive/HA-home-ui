@@ -116,6 +116,16 @@ def classify_entity(
             return KIND_OPENING
         return None
     if domain == "sensor":
+        if "etat" in label and (
+            "ouvrant" in label
+            or "ouverture" in label
+            or "baie" in label
+            or "fenetre" in label
+            or "fenetre" in label
+            or "porte" in label
+            or "portail" in label
+        ):
+            return KIND_OPENING
         if _has(label, _PH_NEEDLES) and _has(label, _POOL_NEEDLES):
             return KIND_POOL_PH
         if (_has(label, _POOL_NEEDLES) and (measure in _TEMP_UNITS or "temp" in label)):
