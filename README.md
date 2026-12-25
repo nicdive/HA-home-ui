@@ -58,7 +58,7 @@ Sur l’iPad (Wi‑Fi maison) : ouvrir le lien → Partager → Sur l’écran d
 - Clim
 - Lumières (allumés + tout éteindre + scènes)
 - Accès
-- Son (zones nommées)
+- Son (zones nommées, pochette / titre, mute, tout couper)
 - TV (slots nommés + télécommande)
 - Piscine (si entités présentes)
 - Infos minimales

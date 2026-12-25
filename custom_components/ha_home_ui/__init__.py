@@ -5,32 +5,26 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-import voluptuous as vol
-
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
-from homeassistant.helpers import config_validation as cv
-
 from .const import DOMAIN, PLATFORMS, STORAGE_VERSION
 from .coordinator import HomeUiRuntime, store_key
 
 _LOGGER = logging.getLogger(__name__)
 _NOTIFY_ID = f"{DOMAIN}_tablet_link"
 
-SERVICE_HOUSE_LINK_SCHEMA = vol.Schema(
-    {
-        vol.Optional("rotate", default=False): cv.boolean,
-    }
-)
-
 
 async def async_setup(hass: Any, config: dict[str, Any]) -> bool:
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: Any) -> bool:
+async def async_setup_entry(hass: Any, entry: Any) -> bool:
+    import voluptuous as vol
+    from homeassistant.core import SupportsResponse
+    from homeassistant.helpers import config_validation as cv
     from homeassistant.helpers.storage import Store
 
     from .http import async_setup_http
+
+    service_schema = vol.Schema({vol.Optional("rotate", default=False): cv.boolean})
 
     store = Store(hass, STORAGE_VERSION, store_key(entry.entry_id), private=True)
     runtime = HomeUiRuntime(hass, entry, store)
@@ -38,7 +32,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: Any) -> bool:
     hass.data[DOMAIN] = runtime
     async_setup_http(hass)
 
-    async def _handle_house_link(call: ServiceCall) -> ServiceResponse:
+    async def _handle_house_link(call: Any) -> dict[str, Any]:
         rotate = bool(call.data.get("rotate"))
         await runtime.async_ensure_house_token(rotate=rotate)
         link = runtime.house_link()
@@ -63,7 +57,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: Any) -> bool:
         DOMAIN,
         "house_link",
         _handle_house_link,
-        schema=SERVICE_HOUSE_LINK_SCHEMA,
+        schema=service_schema,
         supports_response=SupportsResponse.OPTIONAL,
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -72,7 +66,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: Any) -> bool:
     return True
 
 
-async def _async_notify_tablet_link(hass: HomeAssistant, link: dict[str, Any]) -> None:
+async def _async_notify_tablet_link(hass: Any, link: dict[str, Any]) -> None:
     url = str(link.get("url") or link.get("path") or "").strip()
     token = str(link.get("token") or "").strip()
     path = str(link.get("path") or "").strip()
@@ -104,11 +98,11 @@ async def _async_notify_tablet_link(hass: HomeAssistant, link: dict[str, Any]) -
     )
 
 
-async def _async_update_listener(hass: HomeAssistant, entry: Any) -> None:
+async def _async_update_listener(hass: Any, entry: Any) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: Any) -> bool:
+async def async_unload_entry(hass: Any, entry: Any) -> bool:
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         hass.data.pop(DOMAIN, None)

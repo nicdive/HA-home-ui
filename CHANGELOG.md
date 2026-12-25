@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.7
+
+- Maison **Son** : pochette + titre / artiste, feuille « en cours » (seek si le lecteur le permet)
+- Mute : pictogramme haut-parleur ; **Tout couper** arrête les zones
+- **Libre** n’est plus un bouton lecture (la musique se lance depuis le téléphone)
+- Pas de groupement Alexa / WiiM : hors périmètre de cette maison
+
 ## 0.1.6
 
 - Branding : logo / bannière / icônes PWA remplacés par le visuel villa perso (plus Usvegliu)
