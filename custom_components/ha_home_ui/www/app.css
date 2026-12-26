@@ -580,6 +580,14 @@ button:active:not(:disabled) {
   border-radius: 18px;
   box-shadow: var(--shadow);
   min-width: 0;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+
+.opening-tile.is-control {
+  cursor: pointer;
 }
 
 .opening-tile.is-open {
@@ -618,6 +626,22 @@ button:active:not(:disabled) {
 .opening-tile.is-open .opening-label {
   color: var(--heat);
   font-weight: 600;
+}
+
+.opening-action {
+  margin-top: 6px;
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--bronze);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.opening-tile.is-open .opening-action {
+  background: var(--ink);
 }
 
 .openings-sheet {

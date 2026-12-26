@@ -38,6 +38,7 @@ from .entity_kinds import (
 from .guest_tv import async_ensure_neo_route, mapping_for_atv
 from .opening_view import (
     infer_opening_type,
+    opening_cover_kind,
     opening_image,
     opening_label,
     parse_opening_state,
@@ -173,6 +174,31 @@ def _area_name(hass: Any, entity_id: str) -> str:
     except Exception:  # noqa: BLE001
         return "Maison"
     return "Maison"
+
+
+def _cover_command_kind(hass: Any, entity_id: str, kind: str | None) -> str | None:
+    if kind in {KIND_GARAGE, KIND_GATE, KIND_SHUTTER}:
+        return kind
+    state = hass.states.get(entity_id)
+    name = None
+    device_class = None
+    opening_type = None
+    if state is not None:
+        name = state.attributes.get("friendly_name")
+        device_class = state.attributes.get("device_class")
+        opening_type = state.attributes.get("opening_type")
+    cover_kind = opening_cover_kind(
+        entity_id,
+        kind=kind,
+        name=name,
+        device_class=str(device_class or "") or None,
+        opening_type=str(opening_type or "") or None,
+    )
+    if cover_kind == "gate":
+        return KIND_GATE
+    if cover_kind == "garage":
+        return KIND_GARAGE
+    return None
 
 
 def _entity_kind(hass: Any, entity_id: str, forced: dict[str, str] | None = None) -> str | None:
@@ -428,6 +454,14 @@ def _serialize_opening(
         opening_type, is_open, shutter_open, locale=locale
     )
     area = str(state.attributes.get("area") or "").strip() or _area_name(hass, entity_id)
+    raw_state = str(state.state)
+    cover_kind = opening_cover_kind(
+        entity_id,
+        kind=kind,
+        name=name,
+        device_class=device_class,
+        opening_type=opening_type,
+    )
     return {
         "entity_id": entity_id,
         "name": str(state.attributes.get("display_name") or name),
@@ -435,11 +469,13 @@ def _serialize_opening(
         "opening_type": opening_type,
         "open": opened,
         "shutter_open": shutter_open,
+        "moving": raw_state in {"opening", "closing"},
         "state": "open" if opened else "closed",
         "label": label,
         "image": image,
         "area": area,
-        "kind": kind or "opening",
+        "kind": cover_kind or kind or "opening",
+        "controllable": bool(cover_kind),
     }
 
 
@@ -1137,6 +1173,7 @@ class HouseCommandView(HomeAssistantView):
             return _json_error(self, 403, "forbidden")
         tv_mapping = mapping_for_atv(runtime.guest_tv_mappings(), entity_id)
         kind = KIND_TV if tv_mapping else _entity_kind(hass, entity_id, runtime.forced_kind_map())
+        kind = _cover_command_kind(hass, entity_id, kind) or kind
         if kind not in _COMMAND_KINDS:
             return _json_error(self, 403, "forbidden")
         try:

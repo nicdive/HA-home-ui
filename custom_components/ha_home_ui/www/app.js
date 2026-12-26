@@ -27,6 +27,8 @@
   let arrivalNote = "";
   /** Pending arm/disarm confirmation: { id, cmd } or null. */
   let alarmConfirm = null;
+  /** Pending gate/garage confirmation: { id, cmd } or null. */
+  let coverConfirm = null;
   /** Active light dim drag: { id, listKey, lastSent, pointerId } or null. */
   let dimDrag = null;
 
@@ -295,6 +297,12 @@
       openings_count_one: "1 ouverture ouverte",
       openings_count_many: "{n} ouvertures ouvertes",
       empty_openings: "Aucune ouverture configurée.",
+      confirm_open_gate: "Ouvrir le portail ?",
+      confirm_close_gate: "Fermer le portail ?",
+      confirm_open_garage: "Ouvrir le garage ?",
+      confirm_close_garage: "Fermer le garage ?",
+      confirm_open_hint: "Vérifiez qu’il n’y a personne dans le passage.",
+      confirm_close_hint: "Vérifiez que rien ne bloque la fermeture.",
       sound: "Son",
       tv: "TV",
       info: "Infos",
@@ -423,6 +431,12 @@
       openings_count_one: "1 opening open",
       openings_count_many: "{n} openings open",
       empty_openings: "No openings configured.",
+      confirm_open_gate: "Open the gate?",
+      confirm_close_gate: "Close the gate?",
+      confirm_open_garage: "Open the garage?",
+      confirm_close_garage: "Close the garage?",
+      confirm_open_hint: "Check that nobody is in the way.",
+      confirm_close_hint: "Check that nothing is blocking the closing.",
       sound: "Sound",
       tv: "TV",
       info: "Info",
@@ -1117,6 +1131,68 @@
     </aside>`;
   }
 
+  function coverItem(entityId) {
+    const lists = [
+      (state && state.openings) || [],
+      (state && state.gates) || [],
+      (state && state.garages) || [],
+      (state && state.shutters) || [],
+    ];
+    for (const list of lists) {
+      const found = list.find((item) => item && item.entity_id === entityId);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  function coverKindOf(item) {
+    if (!item) return "";
+    if (item.kind === "gate" || item.opening_type === "portail_coulissant") return "gate";
+    if (item.kind === "garage" || item.opening_type === "garage_sectionnelle") return "garage";
+    return item.kind || "";
+  }
+
+  function coverNeedsConfirm(item) {
+    const kind = coverKindOf(item);
+    return kind === "gate" || kind === "garage";
+  }
+
+  function coverActionLabel(item) {
+    if (item && item.moving) return t("stop");
+    return item && item.open ? t("close") : t("open");
+  }
+
+  function confirmPopup() {
+    if (coverConfirm) return coverConfirmPopup();
+    return alarmConfirmPopup();
+  }
+
+  function coverConfirmPopup() {
+    if (!coverConfirm) return "";
+    const item = coverItem(coverConfirm.id);
+    if (!item) return "";
+    const opening = coverConfirm.cmd === "open";
+    const garage = coverKindOf(item) === "garage";
+    const title = garage
+      ? opening
+        ? t("confirm_open_garage")
+        : t("confirm_close_garage")
+      : opening
+        ? t("confirm_open_gate")
+        : t("confirm_close_gate");
+    return `<aside class="confirm-pop" role="dialog" aria-modal="true" aria-label="${escapeAttr(item.name || t("openings"))}">
+      <div class="confirm-pop-card">
+        <p class="confirm-pop-kicker">${escapeHtml(item.name || t("openings"))}</p>
+        <h2 class="confirm-pop-title">${escapeHtml(title)}</h2>
+        <p class="confirm-pop-text">${escapeHtml(opening ? t("confirm_open_hint") : t("confirm_close_hint"))}</p>
+        <div class="confirm-pop-actions">
+          <button class="confirm-pop-cancel" type="button" data-act="cover-cancel">${escapeHtml(t("cancel"))}</button>
+          <button class="confirm-pop-go${opening ? "" : " danger"}" type="button" data-act="cover-confirm" data-id="${escapeAttr(item.entity_id)}" data-cmd="${escapeAttr(coverConfirm.cmd)}">${escapeHtml(opening ? t("open") : t("close"))}</button>
+        </div>
+      </div>
+    </aside>`;
+  }
+
   function alarmConfirmPopup() {
     if (!alarmConfirm) return "";
     const alarm = ((state && state.alarms) || []).find(
@@ -1203,14 +1279,24 @@
     return `/ha_home_ui/static/openings/${encodeURIComponent(file)}`;
   }
 
+  function openingStatus(item) {
+    if (item.moving) return item.open ? t("opening") : t("closing");
+    return item.label || (item.open ? t("cover_open") : t("cover_closed"));
+  }
+
   function openingTile(item) {
     const open = Boolean(item.open);
-    return `<article class="opening-tile${open ? " is-open" : ""}">
-      <img class="opening-visual" alt="" src="${escapeAttr(openingImageSrc(item))}" />
+    const controllable = Boolean(item.controllable) && coverNeedsConfirm(item);
+    const next = item.moving ? "stop" : open ? "close" : "open";
+    const body = `<img class="opening-visual" alt="" src="${escapeAttr(openingImageSrc(item))}" />
       <div class="opening-name">${escapeHtml(item.name)}</div>
       ${item.area ? `<div class="opening-area">${escapeHtml(item.area)}</div>` : ""}
-      <div class="opening-label">${escapeHtml(item.label || (open ? t("cover_open") : t("cover_closed")))}</div>
-    </article>`;
+      <div class="opening-label">${escapeHtml(openingStatus(item))}</div>
+      ${controllable ? `<span class="opening-action">${escapeHtml(coverActionLabel(item))}</span>` : ""}`;
+    if (!controllable) {
+      return `<article class="opening-tile${open ? " is-open" : ""}">${body}</article>`;
+    }
+    return `<button class="opening-tile is-control${open ? " is-open" : ""}" type="button" data-act="cover-ask" data-id="${escapeAttr(item.entity_id)}" data-cmd="${escapeAttr(next)}">${body}</button>`;
   }
 
   function openingsPage() {
@@ -1563,7 +1649,7 @@
         item,
         coverStatus(item),
         { label: next.label, cmd: next.action, filled: item.open },
-        "cover",
+        next.action === "stop" ? "cover" : "cover-ask",
         "",
         kind
       );
@@ -1806,7 +1892,7 @@
   }
 
   function appChrome(inner, withBack) {
-    return `<div class="shell${withBack ? " shell-room" : ""}">${brandBar(withBack)}<main class="stage">${inner}</main>${withBack ? "" : dock()}${visioPopup()}${alarmConfirmPopup()}</div>`;
+    return `<div class="shell${withBack ? " shell-room" : ""}">${brandBar(withBack)}<main class="stage">${inner}</main>${withBack ? "" : dock()}${visioPopup()}${confirmPopup()}</div>`;
   }
 
   function syncShellOverlay(selector, html) {
@@ -1901,7 +1987,7 @@
         if (!withBack) syncDock();
         bind(stage);
         syncShellOverlay(".visio-pop", visioPopup());
-        syncShellOverlay(".confirm-pop", alarmConfirmPopup());
+        syncShellOverlay(".confirm-pop", confirmPopup());
         pinDockFlush();
         return;
       }
@@ -2253,7 +2339,34 @@
       return;
     }
     if (act === "cover") {
-      commandEntity(coverListKey(id), id, button.getAttribute("data-cmd"));
+      commandCover(id, button.getAttribute("data-cmd"));
+      return;
+    }
+    if (act === "cover-ask") {
+      const item = coverItem(id);
+      const cmd = button.getAttribute("data-cmd");
+      if (!item || (cmd !== "open" && cmd !== "close" && cmd !== "stop")) return;
+      if (cmd === "stop" || !coverNeedsConfirm(item)) {
+        commandCover(id, cmd);
+        return;
+      }
+      coverConfirm = { id, cmd };
+      render();
+      return;
+    }
+    if (act === "cover-cancel") {
+      coverConfirm = null;
+      render();
+      return;
+    }
+    if (act === "cover-confirm") {
+      const cmd = button.getAttribute("data-cmd");
+      coverConfirm = null;
+      if (cmd === "open" || cmd === "close") {
+        commandCover(id, cmd);
+      } else {
+        render();
+      }
       return;
     }
     if (act === "alarm") {
@@ -2288,10 +2401,8 @@
     if (act === "visio-open") {
       const gate = gateTarget();
       if (!gate) return;
-      commandEntity(coverListKey(gate.entity_id), gate.entity_id, "open", {
-        open: true,
-        state: "open",
-      });
+      coverConfirm = { id: gate.entity_id, cmd: "open" };
+      render();
       return;
     }
     if (act === "sound-cut") {
@@ -2342,7 +2453,50 @@
   function coverListKey(entityId) {
     if ((state.garages || []).some((item) => item.entity_id === entityId)) return "garages";
     if ((state.gates || []).some((item) => item.entity_id === entityId)) return "gates";
-    return "shutters";
+    if ((state.shutters || []).some((item) => item.entity_id === entityId)) return "shutters";
+    return "openings";
+  }
+
+  function openingCoverImage(item, open) {
+    const type = String((item && item.opening_type) || "");
+    if (type === "garage_sectionnelle" || coverKindOf(item) === "garage") {
+      return open ? "garage_sectionnelle_ouvert.svg" : "garage_sectionnelle_ferme.svg";
+    }
+    return open ? "portail_coulissant_ouvert.svg" : "portail_coulissant_ferme.svg";
+  }
+
+  function commandCover(entityId, action) {
+    if (!entityId || (action !== "open" && action !== "close" && action !== "stop")) return;
+    const item = coverItem(entityId) || {};
+    const listKey = coverListKey(entityId);
+    if (action === "stop") {
+      patchList(listKey, entityId, { moving: false });
+      patchList("openings", entityId, { moving: false });
+    } else {
+      const open = action === "open";
+      const patch = {
+        open,
+        moving: true,
+        state: open ? "open" : "closed",
+        image: openingCoverImage(item, open),
+        label: open
+          ? coverKindOf(item) === "garage"
+            ? "Garage ouvert"
+            : "Portail ouvert"
+          : coverKindOf(item) === "garage"
+            ? "Garage fermé"
+            : "Portail fermé",
+      };
+      patchList(listKey, entityId, patch);
+      patchList("openings", entityId, patch);
+    }
+    render();
+    api("/api/ha_home_ui/house/command", {
+      method: "POST",
+      body: JSON.stringify({ entity_id: entityId, action }),
+    })
+      .then(() => refresh())
+      .catch(() => refresh());
   }
 
   function clamp(room, value) {

@@ -132,6 +132,36 @@ def parse_opening_state(
     return number > 0.5, shutter
 
 
+def opening_cover_kind(
+    entity_id: str,
+    *,
+    kind: str | None = None,
+    name: str | None = None,
+    device_class: str | None = None,
+    opening_type: str | None = None,
+) -> str | None:
+    """Return gate/garage when this entity can be commanded from Maison."""
+    domain = entity_id.split(".", 1)[0] if "." in entity_id else ""
+    if domain not in {"cover", "switch"}:
+        return None
+    if kind == "gate":
+        return "gate"
+    if kind == "garage":
+        return "garage"
+    inferred = infer_opening_type(
+        name=name,
+        entity_id=entity_id,
+        device_class=device_class,
+        opening_type=opening_type,
+        kind=kind,
+    )
+    if inferred == TYPE_PORTAIL:
+        return "gate"
+    if inferred == TYPE_GARAGE:
+        return "garage"
+    return None
+
+
 def opening_image(opening_type: str, is_open: bool | None, shutter_open: bool | None) -> str:
     opened = bool(is_open)
     shutters = opening_type in TYPES_WITH_SHUTTERS

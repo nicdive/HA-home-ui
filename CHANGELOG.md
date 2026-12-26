@@ -3,6 +3,7 @@
 ## 0.1.7
 
 - Page **Ouvertures** dans l’app Maison : tuiles illustrées (baie, fenêtre, porte, portail, garage, piscine), groupées par pièce
+- Portail et garage commandables depuis la tuile (Ouvrir / Fermer / Stop), avec popup de confirmation
 - Accueil : carte si une ouverture est ouverte
 - Compatible capteurs HA et états du module Gestion des ouvertures, sans en dépendre
 
