@@ -150,7 +150,7 @@ def full_options_schema(opts: Mapping[str, Any]) -> vol.Schema:
         _optional_multi_field(
             CONF_OPENINGS,
             opts,
-            ["binary_sensor", "sensor"],
+            ["binary_sensor", "sensor", "cover"],
         )
     )
     fields.update(_optional_multi_field(CONF_ALARMS, opts, "alarm_control_panel"))
