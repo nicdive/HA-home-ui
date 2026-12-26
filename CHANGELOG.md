@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8
+
+- Ouvertures : une baie / fenêtre et son volet s’affichent sur **une seule tuile** (ex. Baie vitrée Sud + Volet Sud)
+
 ## 0.1.7
 
 - Page **Ouvertures** dans l’app Maison : tuiles illustrées (baie, fenêtre, porte, portail, garage, piscine), groupées par pièce
