@@ -38,9 +38,11 @@ from .entity_kinds import (
 from .guest_tv import async_ensure_neo_route, mapping_for_atv
 from .opening_view import (
     infer_opening_type,
+    is_shutter_opening,
     opening_cover_kind,
     opening_image,
     opening_label,
+    pair_openings_with_shutters,
     parse_opening_state,
 )
 
@@ -446,6 +448,10 @@ def _serialize_opening(
         kind=kind,
     )
     is_open, shutter_open = parse_opening_state(state.state, state.attributes)
+    if entity_id.startswith("cover."):
+        position = _as_float(state.attributes.get("current_position"))
+        if position is not None:
+            is_open = position > 5
     opened = bool(is_open)
     image = str(state.attributes.get("image") or "").strip() or opening_image(
         opening_type, is_open, shutter_open
@@ -476,6 +482,12 @@ def _serialize_opening(
         "area": area,
         "kind": cover_kind or kind or "opening",
         "controllable": bool(cover_kind),
+        "is_shutter": is_shutter_opening(
+            entity_id,
+            name=name,
+            device_class=device_class,
+            kind=kind,
+        ),
     }
 
 
@@ -592,6 +604,15 @@ def _serialize_openings(hass: Any, runtime: Any, grouped: dict[str, list[str]]) 
         add(entity_id, "gate")
     for entity_id in _ids(grouped, KIND_GARAGE):
         add(entity_id, "garage")
+    shutter_pool = list(items)
+    for entity_id in _ids(grouped, KIND_SHUTTER):
+        if entity_id in seen:
+            continue
+        item = _serialize_opening(hass, entity_id, kind="shutter", locale=locale)
+        if item:
+            seen.add(entity_id)
+            shutter_pool.append(item)
+    items = pair_openings_with_shutters(shutter_pool, locale=locale)
     items.sort(key=lambda row: (not row.get("open"), str(row.get("area") or ""), str(row.get("name") or "")))
     return items
 
@@ -917,7 +938,7 @@ class HousePageView(HomeAssistantView):
         brand_name = str(brand.get("name") or "Maison")
         brand_logo = str(brand.get("logo") or f"/{DOMAIN}/static/logo.png")
         brand_color = str(brand.get("theme_color") or "#F1EBE2")
-        ver = "0.1.7"
+        ver = "0.1.8"
         from urllib.parse import quote
 
         start_path = str(request.path or "").strip() or f"/{DOMAIN}/house/{token}"

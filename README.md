@@ -58,7 +58,7 @@ Sur l’iPad (Wi‑Fi maison) : ouvrir le lien → Partager → Sur l’écran d
 - Clim
 - Lumières (allumés + tout éteindre + scènes)
 - Accès
-- Ouvertures (tuiles illustrées ; portail et garage : ouvrir/fermer avec confirmation)
+- Ouvertures (tuiles illustrées ; baie + volet regroupés ; portail et garage : ouvrir/fermer avec confirmation)
 - Son (zones nommées)
 - TV (slots nommés + télécommande)
 - Piscine (si entités présentes)
