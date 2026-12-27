@@ -8,6 +8,7 @@ from .const import (
     CONF_CLIMATE_FANS,
     CONF_HEAT_ONLY,
     CONF_HOUSE_NAME,
+    CONF_LIGHTS_DIMMABLE,
     CONF_LOCALE,
     CONF_THEME_COLOR,
     DEFAULT_HOUSE_NAME,
@@ -36,6 +37,7 @@ def brand_from_options(options: Mapping[str, Any] | None) -> dict[str, str]:
     )
     fans = _flag(options.get(CONF_CLIMATE_FANS), default=True)
     heat_only = _flag(options.get(CONF_HEAT_ONLY), default=False)
+    lights_dimmable = _flag(options.get(CONF_LIGHTS_DIMMABLE), default=True)
     return {
         "id": "home",
         "name": name,
@@ -47,6 +49,7 @@ def brand_from_options(options: Mapping[str, Any] | None) -> dict[str, str]:
         "locale": locale,
         "climate_fans": "1" if fans else "0",
         "climate_heat_only": "1" if heat_only else "0",
+        "lights_dimmable": "1" if lights_dimmable else "0",
     }
 
 

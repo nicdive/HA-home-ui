@@ -941,7 +941,7 @@ class HousePageView(HomeAssistantView):
         brand_name = str(brand.get("name") or "Maison")
         brand_logo = str(brand.get("logo") or f"/{DOMAIN}/static/logo.png")
         brand_color = str(brand.get("theme_color") or "#F1EBE2")
-        ver = "0.1.8"
+        ver = "0.1.9"
         from urllib.parse import quote
 
         start_path = str(request.path or "").strip() or f"/{DOMAIN}/house/{token}"

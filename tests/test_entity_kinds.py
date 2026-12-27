@@ -27,6 +27,8 @@ def test_brand_and_manifest():
     brand = brand_from_options({"house_name": "Maison Test", "climate_fans": False})
     assert brand["name"] == "Maison Test"
     assert brand["climate_fans"] == "0"
+    assert brand["lights_dimmable"] == "1"
+    assert brand_from_options({"lights_dimmable": False})["lights_dimmable"] == "0"
     token = "tablet-token-abcdefghijklmnopqrst"
     assert (
         safe_manifest_start(f"/ha_home_ui/house/{token}", token=token)
