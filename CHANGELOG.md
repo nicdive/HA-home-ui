@@ -3,6 +3,8 @@
 ## 0.1.8
 
 - Ouvertures : une baie / fenêtre et son volet s’affichent sur **une seule tuile** (ex. Baie vitrée Sud + Volet Sud)
+- Ouvertures : le bandeau n’affiche plus « Tout est fermé » deux fois
+- **Configurer** : champs **Ordre des lumières** et **Ordre des ouvertures** (une entité par ligne)
 
 ## 0.1.7
 

@@ -13,6 +13,7 @@ from homeassistant.components.http import HomeAssistantView
 from .branding import brand_climate_fans, brand_from_options, brand_heat_only, safe_manifest_start
 from .const import DOMAIN
 from .lan import ip_is_lan
+from .entity_order import apply_order, lights_order_ids, openings_order_ids
 from .entity_kinds import (
     KIND_ALARM,
     KIND_CAMERA,
@@ -613,8 +614,9 @@ def _serialize_openings(hass: Any, runtime: Any, grouped: dict[str, list[str]]) 
             seen.add(entity_id)
             shutter_pool.append(item)
     items = pair_openings_with_shutters(shutter_pool, locale=locale)
-    items.sort(key=lambda row: (not row.get("open"), str(row.get("area") or ""), str(row.get("name") or "")))
-    return items
+    order = openings_order_ids(runtime.entry.options)
+    by_id = {str(item.get("entity_id")): item for item in items}
+    return [by_id[entity_id] for entity_id in apply_order(by_id, order) if entity_id in by_id]
 
 
 def _serialize_house_state(hass: Any, runtime: Any) -> dict[str, Any]:
@@ -622,6 +624,7 @@ def _serialize_house_state(hass: Any, runtime: Any) -> dict[str, Any]:
     forced = runtime.forced_kind_map()
     grouped = _group_entities(hass, allowed, forced)
     climates = _ids(grouped, KIND_CLIMATE)
+    lights = apply_order(_ids(grouped, KIND_LIGHT), lights_order_ids(runtime.entry.options))
     house_mode = _house_mode(hass, runtime, climates)
     brand = runtime.brand()
     if brand_heat_only(brand):
@@ -685,7 +688,7 @@ def _serialize_house_state(hass: Any, runtime: Any) -> dict[str, Any]:
             for entity_id in climates
             if (item := _serialize_climate(hass, entity_id, house_mode=house_mode, allow_fans=allow_fans))
         ],
-        "lights": [item for entity_id in _ids(grouped, KIND_LIGHT) if (item := _serialize_light(hass, entity_id))],
+        "lights": [item for entity_id in lights if (item := _serialize_light(hass, entity_id))],
         "scenes": [item for entity_id in _ids(grouped, KIND_SCENE) if (item := _serialize_scene(hass, entity_id))],
         "locks": [item for entity_id in _ids(grouped, KIND_LOCK) if (item := _serialize_lock(hass, entity_id))],
         "garages": [

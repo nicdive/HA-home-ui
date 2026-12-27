@@ -1315,9 +1315,13 @@
       }
       byArea.get(area).push(item);
     });
-    const summary = `<section class="opening-summary${openNow.length ? " live" : ""}">
-      <div class="opening-summary-kicker">${escapeHtml(openNow.length ? t("openings_open") : t("openings_clear"))}</div>
+    const summary = openNow.length
+      ? `<section class="opening-summary live">
+      <div class="opening-summary-kicker">${escapeHtml(t("openings_open"))}</div>
       <div class="opening-summary-value">${escapeHtml(openingsCountLabel(openNow.length))}</div>
+    </section>`
+      : `<section class="opening-summary">
+      <div class="opening-summary-value">${escapeHtml(t("openings_clear"))}</div>
     </section>`;
     const body = groups
       .map((area) => {
@@ -1540,13 +1544,6 @@
         order.push(room);
       }
       buckets[room].push(light);
-    });
-    // Keep named rooms first; push the fallback bucket last.
-    const other = t("other_room");
-    order.sort((a, b) => {
-      if (a === other && b !== other) return 1;
-      if (b === other && a !== other) return -1;
-      return a.localeCompare(b, locale() === "en" ? "en" : "fr", { sensitivity: "base" });
     });
     return order.map((room) => ({ room, lights: buckets[room] }));
   }
