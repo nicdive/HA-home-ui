@@ -34,6 +34,8 @@ CONF_CAMERAS: Final = "cameras"
 CONF_POOL_LIGHTS: Final = "pool_lights"
 CONF_CHARGERS: Final = "chargers"
 CONF_OPENINGS: Final = "openings"
+CONF_OPENINGS_ORDER: Final = "openings_order"
+CONF_LIGHTS_ORDER: Final = "lights_order"
 
 DEFAULT_HOUSE_NAME: Final = "Maison"
 DEFAULT_LOCALE: Final = "fr"

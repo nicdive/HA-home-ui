@@ -19,6 +19,7 @@
           "house_mode_entity": "Entité mode maison (chaud/froid)",
           "climates": "Thermostats / clim",
           "lights": "Lumières",
+          "lights_order": "Ordre des lumières",
           "scenes": "Scènes",
           "pool_lights": "Lumières piscine",
           "locks": "Serrures",
@@ -26,6 +27,7 @@
           "garages": "Garages",
           "shutters": "Volets",
           "openings": "Ouvertures (portes / fenêtres)",
+          "openings_order": "Ordre des ouvertures",
           "alarms": "Alarmes",
           "alarm_code": "Code alarme",
           "doorbells": "Sonnettes / visiophones",
@@ -85,6 +87,7 @@
           "house_mode_entity": "Entité mode maison (chaud/froid)",
           "climates": "Thermostats / clim",
           "lights": "Lumières",
+          "lights_order": "Ordre des lumières",
           "scenes": "Scènes",
           "pool_lights": "Lumières piscine",
           "locks": "Serrures",
@@ -92,6 +95,7 @@
           "garages": "Garages",
           "shutters": "Volets",
           "openings": "Ouvertures (portes / fenêtres)",
+          "openings_order": "Ordre des ouvertures",
           "alarms": "Alarmes",
           "alarm_code": "Code alarme",
           "doorbells": "Sonnettes / visiophones",
@@ -130,6 +134,10 @@
           "sound_5_entity": "Zone son 5 — media_player",
           "sound_6_name": "Zone son 6 — nom",
           "sound_6_entity": "Zone son 6 — media_player"
+        },
+        "data_description": {
+          "lights_order": "Une entité par ligne, dans l’ordre d’affichage. Les pièces suivent la première lumière de chaque pièce.",
+          "openings_order": "Une entité par ligne, dans l’ordre d’affichage. Pour une baie et son volet, indique le capteur de la baie ou le capteur État."
         }
       }
     }

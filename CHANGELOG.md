@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.8
+
+- Ouvertures : une baie / fenêtre et son volet s’affichent sur **une seule tuile** (ex. Baie vitrée Sud + Volet Sud)
+- Ouvertures : le bandeau n’affiche plus « Tout est fermé » deux fois
+- **Configurer** : champs **Ordre des lumières** et **Ordre des ouvertures** (une entité par ligne)
+- Ouvertures : tuiles plus compactes, sans répéter la pièce ni l’état déjà visible sur le dessin
+- Lumières : le suffixe **(Lumière)** des noms Home Assistant n’est plus affiché
+
 ## 0.1.7
 
 - Page **Ouvertures** dans l’app Maison : tuiles illustrées (baie, fenêtre, porte, portail, garage, piscine), groupées par pièce

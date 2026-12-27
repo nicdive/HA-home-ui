@@ -21,7 +21,8 @@ Basée sur le look & feel de l’app Maison Usvegliu, sans logique location.
 1. Paramètres → **Appareils & services** → **HA Home UI**
 2. **Configurer** (roue dentée)
 3. Un **seul écran** : clim, lumières, accès, ouvertures, caméras, piscine, TV (4), son (6)…
-4. Valider
+4. Pour l’ordre d’affichage : **Ordre des lumières** et **Ordre des ouvertures**, une entité par ligne
+5. Valider
 
 > HACS → Update vers **0.1.4+** puis redémarrer HA si tu ne vois pas ces champs.
 
@@ -58,7 +59,7 @@ Sur l’iPad (Wi‑Fi maison) : ouvrir le lien → Partager → Sur l’écran d
 - Clim
 - Lumières (allumés + tout éteindre + scènes)
 - Accès
-- Ouvertures (tuiles illustrées ; portail et garage : ouvrir/fermer avec confirmation)
+- Ouvertures (tuiles illustrées ; baie + volet regroupés ; portail et garage : ouvrir/fermer avec confirmation)
 - Son (zones nommées)
 - TV (slots nommés + télécommande)
 - Piscine (si entités présentes)

@@ -36,9 +36,11 @@ from .const import (
     CONF_HOUSE_MODE_ENTITY,
     CONF_HOUSE_NAME,
     CONF_LIGHTS,
+    CONF_LIGHTS_ORDER,
     CONF_LOCALE,
     CONF_LOCKS,
     CONF_OPENINGS,
+    CONF_OPENINGS_ORDER,
     CONF_OUTDOOR_TEMPERATURE,
     CONF_POOL_LIGHTS,
     CONF_POOL_PH,
@@ -54,6 +56,7 @@ from .const import (
     HOUSE_SOUND_SLOTS,
     HOUSE_TV_SLOTS,
 )
+from .entity_order import lights_order_ids, openings_order_ids, order_text
 from .guest_sound import guest_sound_entity_key, guest_sound_name_key
 from .guest_tv import (
     guest_tv_atv_key,
@@ -63,6 +66,7 @@ from .guest_tv import (
 )
 
 _TEXT = TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT))
+_MULTILINE = TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT, multiline=True))
 _PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 _BOOL = BooleanSelector()
 _LOCALE = SelectSelector(
@@ -140,6 +144,12 @@ def full_options_schema(opts: Mapping[str, Any]) -> vol.Schema:
     )
     fields.update(_optional_multi_field(CONF_CLIMATES, opts, "climate"))
     fields.update(_optional_multi_field(CONF_LIGHTS, opts, "light"))
+    fields[
+        vol.Optional(
+            CONF_LIGHTS_ORDER,
+            default=str(opts.get(CONF_LIGHTS_ORDER) or order_text(lights_order_ids(opts))),
+        )
+    ] = _MULTILINE
     fields.update(_optional_multi_field(CONF_SCENES, opts, "scene"))
     fields.update(_optional_multi_field(CONF_POOL_LIGHTS, opts, "light"))
     fields.update(_optional_multi_field(CONF_LOCKS, opts, "lock"))
@@ -153,6 +163,12 @@ def full_options_schema(opts: Mapping[str, Any]) -> vol.Schema:
             ["binary_sensor", "sensor", "cover"],
         )
     )
+    fields[
+        vol.Optional(
+            CONF_OPENINGS_ORDER,
+            default=str(opts.get(CONF_OPENINGS_ORDER) or order_text(openings_order_ids(opts))),
+        )
+    ] = _MULTILINE
     fields.update(_optional_multi_field(CONF_ALARMS, opts, "alarm_control_panel"))
     fields[
         vol.Optional(CONF_ALARM_CODE, default=str(opts.get(CONF_ALARM_CODE) or ""))

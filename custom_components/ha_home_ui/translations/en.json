@@ -19,6 +19,7 @@
           "house_mode_entity": "House mode entity (heat/cool)",
           "climates": "Thermostats / climate",
           "lights": "Lights",
+          "lights_order": "Light order",
           "scenes": "Scenes",
           "pool_lights": "Pool lights",
           "locks": "Locks",
@@ -26,6 +27,7 @@
           "garages": "Garages",
           "shutters": "Shutters",
           "openings": "Openings (doors / windows)",
+          "openings_order": "Opening order",
           "alarms": "Alarms",
           "alarm_code": "Alarm code",
           "doorbells": "Doorbells",
@@ -85,6 +87,7 @@
           "house_mode_entity": "House mode entity (heat/cool)",
           "climates": "Thermostats / climate",
           "lights": "Lights",
+          "lights_order": "Light order",
           "scenes": "Scenes",
           "pool_lights": "Pool lights",
           "locks": "Locks",
@@ -92,6 +95,7 @@
           "garages": "Garages",
           "shutters": "Shutters",
           "openings": "Openings (doors / windows)",
+          "openings_order": "Opening order",
           "alarms": "Alarms",
           "alarm_code": "Alarm code",
           "doorbells": "Doorbells",
@@ -130,6 +134,10 @@
           "sound_5_entity": "Sound zone 5 — media_player",
           "sound_6_name": "Sound zone 6 — name",
           "sound_6_entity": "Sound zone 6 — media_player"
+        },
+        "data_description": {
+          "lights_order": "One entity per line, in display order. Rooms follow the first light of each room.",
+          "openings_order": "One entity per line, in display order. For a bay and its shutter, list the bay contact or the combined State sensor."
         }
       }
     }

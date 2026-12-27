@@ -13,6 +13,7 @@ from homeassistant.components.http import HomeAssistantView
 from .branding import brand_climate_fans, brand_from_options, brand_heat_only, safe_manifest_start
 from .const import DOMAIN
 from .lan import ip_is_lan
+from .entity_order import apply_order, lights_order_ids, openings_order_ids
 from .entity_kinds import (
     KIND_ALARM,
     KIND_CAMERA,
@@ -38,9 +39,11 @@ from .entity_kinds import (
 from .guest_tv import async_ensure_neo_route, mapping_for_atv
 from .opening_view import (
     infer_opening_type,
+    is_shutter_opening,
     opening_cover_kind,
     opening_image,
     opening_label,
+    pair_openings_with_shutters,
     parse_opening_state,
 )
 
@@ -446,6 +449,10 @@ def _serialize_opening(
         kind=kind,
     )
     is_open, shutter_open = parse_opening_state(state.state, state.attributes)
+    if entity_id.startswith("cover."):
+        position = _as_float(state.attributes.get("current_position"))
+        if position is not None:
+            is_open = position > 5
     opened = bool(is_open)
     image = str(state.attributes.get("image") or "").strip() or opening_image(
         opening_type, is_open, shutter_open
@@ -476,6 +483,12 @@ def _serialize_opening(
         "area": area,
         "kind": cover_kind or kind or "opening",
         "controllable": bool(cover_kind),
+        "is_shutter": is_shutter_opening(
+            entity_id,
+            name=name,
+            device_class=device_class,
+            kind=kind,
+        ),
     }
 
 
@@ -592,8 +605,18 @@ def _serialize_openings(hass: Any, runtime: Any, grouped: dict[str, list[str]]) 
         add(entity_id, "gate")
     for entity_id in _ids(grouped, KIND_GARAGE):
         add(entity_id, "garage")
-    items.sort(key=lambda row: (not row.get("open"), str(row.get("area") or ""), str(row.get("name") or "")))
-    return items
+    shutter_pool = list(items)
+    for entity_id in _ids(grouped, KIND_SHUTTER):
+        if entity_id in seen:
+            continue
+        item = _serialize_opening(hass, entity_id, kind="shutter", locale=locale)
+        if item:
+            seen.add(entity_id)
+            shutter_pool.append(item)
+    items = pair_openings_with_shutters(shutter_pool, locale=locale)
+    order = openings_order_ids(runtime.entry.options)
+    by_id = {str(item.get("entity_id")): item for item in items}
+    return [by_id[entity_id] for entity_id in apply_order(by_id, order) if entity_id in by_id]
 
 
 def _serialize_house_state(hass: Any, runtime: Any) -> dict[str, Any]:
@@ -601,6 +624,7 @@ def _serialize_house_state(hass: Any, runtime: Any) -> dict[str, Any]:
     forced = runtime.forced_kind_map()
     grouped = _group_entities(hass, allowed, forced)
     climates = _ids(grouped, KIND_CLIMATE)
+    lights = apply_order(_ids(grouped, KIND_LIGHT), lights_order_ids(runtime.entry.options))
     house_mode = _house_mode(hass, runtime, climates)
     brand = runtime.brand()
     if brand_heat_only(brand):
@@ -664,7 +688,7 @@ def _serialize_house_state(hass: Any, runtime: Any) -> dict[str, Any]:
             for entity_id in climates
             if (item := _serialize_climate(hass, entity_id, house_mode=house_mode, allow_fans=allow_fans))
         ],
-        "lights": [item for entity_id in _ids(grouped, KIND_LIGHT) if (item := _serialize_light(hass, entity_id))],
+        "lights": [item for entity_id in lights if (item := _serialize_light(hass, entity_id))],
         "scenes": [item for entity_id in _ids(grouped, KIND_SCENE) if (item := _serialize_scene(hass, entity_id))],
         "locks": [item for entity_id in _ids(grouped, KIND_LOCK) if (item := _serialize_lock(hass, entity_id))],
         "garages": [
@@ -917,7 +941,7 @@ class HousePageView(HomeAssistantView):
         brand_name = str(brand.get("name") or "Maison")
         brand_logo = str(brand.get("logo") or f"/{DOMAIN}/static/logo.png")
         brand_color = str(brand.get("theme_color") or "#F1EBE2")
-        ver = "0.1.7"
+        ver = "0.1.8"
         from urllib.parse import quote
 
         start_path = str(request.path or "").strip() or f"/{DOMAIN}/house/{token}"

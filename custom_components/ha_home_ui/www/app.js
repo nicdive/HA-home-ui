@@ -1284,19 +1284,35 @@
     return item.label || (item.open ? t("cover_open") : t("cover_closed"));
   }
 
+  function openingDisplayName(item) {
+    const name = String((item && item.name) || "").trim();
+    const area = String((item && item.area) || "").trim();
+    if (!name || !area) return name;
+    const foldedName = name.toLocaleLowerCase("fr");
+    const foldedArea = area.toLocaleLowerCase("fr");
+    for (const sep of [" — ", " – ", " - ", ": "]) {
+      const prefix = foldedArea + sep;
+      if (foldedName.startsWith(prefix)) return name.slice(area.length + sep.length).trim() || name;
+    }
+    return name;
+  }
+
   function openingTile(item) {
     const open = Boolean(item.open);
     const controllable = Boolean(item.controllable) && coverNeedsConfirm(item);
     const next = item.moving ? "stop" : open ? "close" : "open";
+    const title = openingDisplayName(item);
+    const status = openingStatus(item);
+    const moving = Boolean(item.moving);
     const body = `<img class="opening-visual" alt="" src="${escapeAttr(openingImageSrc(item))}" />
-      <div class="opening-name">${escapeHtml(item.name)}</div>
-      ${item.area ? `<div class="opening-area">${escapeHtml(item.area)}</div>` : ""}
-      <div class="opening-label">${escapeHtml(openingStatus(item))}</div>
+      <div class="opening-name">${escapeHtml(title)}</div>
+      ${moving ? `<div class="opening-label">${escapeHtml(status)}</div>` : ""}
       ${controllable ? `<span class="opening-action">${escapeHtml(coverActionLabel(item))}</span>` : ""}`;
+    const label = `${title}. ${status}`;
     if (!controllable) {
-      return `<article class="opening-tile${open ? " is-open" : ""}">${body}</article>`;
+      return `<article class="opening-tile${open ? " is-open" : ""}" aria-label="${escapeAttr(label)}">${body}</article>`;
     }
-    return `<button class="opening-tile is-control${open ? " is-open" : ""}" type="button" data-act="cover-ask" data-id="${escapeAttr(item.entity_id)}" data-cmd="${escapeAttr(next)}">${body}</button>`;
+    return `<button class="opening-tile is-control${open ? " is-open" : ""}" type="button" data-act="cover-ask" data-id="${escapeAttr(item.entity_id)}" data-cmd="${escapeAttr(next)}" aria-label="${escapeAttr(label)}">${body}</button>`;
   }
 
   function openingsPage() {
@@ -1315,11 +1331,15 @@
       }
       byArea.get(area).push(item);
     });
-    const summary = `<section class="opening-summary${openNow.length ? " live" : ""}">
-      <div class="opening-summary-kicker">${escapeHtml(openNow.length ? t("openings_open") : t("openings_clear"))}</div>
+    const summary = openNow.length
+      ? `<section class="opening-summary live">
+      <div class="opening-summary-kicker">${escapeHtml(t("openings_open"))}</div>
       <div class="opening-summary-value">${escapeHtml(openingsCountLabel(openNow.length))}</div>
+    </section>`
+      : `<section class="opening-summary">
+      <div class="opening-summary-value">${escapeHtml(t("openings_clear"))}</div>
     </section>`;
-    const body = groups
+    const body = `<div class="opening-groups">${groups
       .map((area) => {
         const tiles = byArea.get(area) || [];
         return `<section class="opening-group">
@@ -1327,7 +1347,7 @@
           <div class="opening-grid">${tiles.map(openingTile).join("")}</div>
         </section>`;
       })
-      .join("");
+      .join("")}</div>`;
     return `${pageHead(t("openings"))}${summary}${body}`;
   }
 
@@ -1370,6 +1390,12 @@
     return 8 + value * 0.92;
   }
 
+  function lightDisplayName(light) {
+    return String((light && light.name) || "")
+      .replace(/\s*\((?:lumière|lumiere|light)\)\s*$/i, "")
+      .trim();
+  }
+
   function lightRow(light, act) {
     const on = Boolean(light.on);
     const dimmable = lightIsDimmable(light);
@@ -1379,7 +1405,7 @@
     const listKey = act === "pool-light" ? "pool_lights" : "lights";
     return `<div class="row light-row${on ? " on" : ""}${dimmable ? " dimmable" : ""}" data-light-id="${escapeAttr(light.entity_id)}" data-light-list="${escapeAttr(listKey)}" data-brightness="${pct == null ? "" : String(pct)}" aria-pressed="${on}">
       ${dimmable ? `<span class="light-dim-fill" style="width:${fill}%" aria-hidden="true"></span>` : ""}
-      <span class="light-name">${escapeHtml(light.name)}</span>
+      <span class="light-name">${escapeHtml(lightDisplayName(light))}</span>
       <button class="lamp${on ? " on" : " off"}" type="button" data-act="${escapeAttr(act)}" data-id="${escapeAttr(light.entity_id)}" aria-label="${on ? escapeAttr(t("light_on")) : escapeAttr(t("light_off"))}">${lampGlyph(on)}</button>
     </div>`;
   }
@@ -1540,13 +1566,6 @@
         order.push(room);
       }
       buckets[room].push(light);
-    });
-    // Keep named rooms first; push the fallback bucket last.
-    const other = t("other_room");
-    order.sort((a, b) => {
-      if (a === other && b !== other) return 1;
-      if (b === other && a !== other) return -1;
-      return a.localeCompare(b, locale() === "en" ? "en" : "fr", { sensitivity: "base" });
     });
     return order.map((room) => ({ room, lights: buckets[room] }));
   }
@@ -1892,7 +1911,8 @@
   }
 
   function appChrome(inner, withBack) {
-    return `<div class="shell${withBack ? " shell-room" : ""}">${brandBar(withBack)}<main class="stage">${inner}</main>${withBack ? "" : dock()}${visioPopup()}${confirmPopup()}</div>`;
+    const openings = !withBack && screen === "openings" ? " shell-openings" : "";
+    return `<div class="shell${withBack ? " shell-room" : ""}${openings}">${brandBar(withBack)}<main class="stage">${inner}</main>${withBack ? "" : dock()}${visioPopup()}${confirmPopup()}</div>`;
   }
 
   function syncShellOverlay(selector, html) {
@@ -1983,6 +2003,7 @@
     if (shell && stage && shell.classList.contains("shell-room") === withBack) {
       if (withBack || hasDock) {
         syncBrandMode(withBack);
+        shell.classList.toggle("shell-openings", !withBack && screen === "openings");
         stage.innerHTML = body;
         if (!withBack) syncDock();
         bind(stage);

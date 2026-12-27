@@ -529,8 +529,8 @@ button:active:not(:disabled) {
 }
 
 .opening-summary {
-  margin: 0 0 18px;
-  padding: 16px 18px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -549,35 +549,45 @@ button:active:not(:disabled) {
 }
 
 .opening-summary-value {
-  margin-top: 4px;
   font-family: var(--serif);
-  font-size: 22px;
+  font-size: 18px;
   color: var(--ink);
+}
+
+.opening-summary-kicker + .opening-summary-value {
+  margin-top: 4px;
 }
 
 .opening-summary.live .opening-summary-value {
   color: var(--heat);
 }
 
+.opening-groups {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
 .opening-group {
-  margin-bottom: 18px;
+  margin-bottom: 0;
+  min-width: 0;
 }
 
 .opening-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 8px;
 }
 
 .opening-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 10px 8px 12px;
+  gap: 2px;
+  padding: 6px 6px 8px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 16px;
   box-shadow: var(--shadow);
   min-width: 0;
   width: 100%;
@@ -596,29 +606,23 @@ button:active:not(:disabled) {
 }
 
 .opening-visual {
-  width: 92px;
-  height: 92px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
   display: block;
 }
 
 .opening-name {
   font-family: var(--serif);
-  font-size: 15px;
-  line-height: 1.2;
+  font-size: 13px;
+  line-height: 1.15;
   text-align: center;
   color: var(--ink);
 }
 
-.opening-area {
-  font-size: 11px;
-  color: var(--muted);
-  text-align: center;
-}
-
 .opening-label {
-  font-size: 12px;
-  line-height: 1.25;
+  font-size: 11px;
+  line-height: 1.2;
   text-align: center;
   color: var(--ink-soft);
 }
@@ -629,9 +633,9 @@ button:active:not(:disabled) {
 }
 
 .opening-action {
-  margin-top: 6px;
-  min-height: 36px;
-  padding: 8px 14px;
+  margin-top: 4px;
+  min-height: 32px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: var(--bronze);
   color: #fff;
@@ -655,12 +659,18 @@ button:active:not(:disabled) {
 }
 
 @media (min-width: 700px) {
-  .opening-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .opening-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .opening-visual {
-    width: 112px;
-    height: 112px;
+    width: 72px;
+    height: 72px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .opening-groups {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1926,6 +1936,22 @@ body[data-theme="ledbury"] .light-dim-fill {
   .climate-list,
   .access-list {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .shell-openings .brand {
+    margin-bottom: 4px;
+  }
+
+  .shell-openings .brand-logo {
+    width: min(34%, 188px);
+  }
+
+  .shell-openings .hero-page {
+    margin-bottom: 6px;
+  }
+
+  .shell-openings .hero-page .welcome {
+    font-size: 28px;
   }
 }
 

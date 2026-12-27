@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any, Mapping
 
 TYPE_BAIE = "baie_vitree"
@@ -160,6 +161,158 @@ def opening_cover_kind(
     if inferred == TYPE_GARAGE:
         return "garage"
     return None
+
+
+_PAIR_STOP = frozenset(
+    {
+        "baie",
+        "vitree",
+        "volet",
+        "volets",
+        "fenetre",
+        "porte",
+        "de",
+        "du",
+        "la",
+        "le",
+        "les",
+        "des",
+        "et",
+        "cover",
+        "binary",
+        "sensor",
+        "contact",
+        "ouverture",
+        "ouvrant",
+        "simple",
+        "double",
+        "battant",
+        "battants",
+        "etat",
+        "shutter",
+        "shutters",
+        "window",
+        "door",
+        "switch",
+    }
+)
+
+_SHUTTER_CAPABLE = frozenset(
+    {
+        TYPE_BAIE,
+        TYPE_FENETRE_SIMPLE,
+        TYPE_FENETRE_SIMPLE_VOLETS,
+        TYPE_FENETRE_DOUBLE,
+        TYPE_FENETRE_DOUBLE_VOLETS,
+        TYPE_PORTE_FENETRE_3,
+        TYPE_PORTE,
+        TYPE_PORTE_ENTREE,
+    }
+)
+
+
+def is_shutter_opening(
+    entity_id: str,
+    *,
+    name: str | None = None,
+    device_class: str | None = None,
+    kind: str | None = None,
+) -> bool:
+    """True when the entity is a window shutter, not a pool cover or a contact."""
+    label = _fold(f"{entity_id} {name or ''}")
+    if "piscine" in label:
+        return False
+    if kind == "shutter":
+        return True
+    if _fold(device_class) == "shutter":
+        return True
+    return "volet" in label or "shutter" in label
+
+
+def opening_pair_tokens(name: str | None, entity_id: str | None) -> set[str]:
+    raw = _fold(f"{name or ''} {str(entity_id or '').split('.')[-1].replace('_', ' ')}")
+    return {
+        token
+        for token in re.split(r"[^a-z0-9]+", raw)
+        if token and token not in _PAIR_STOP and len(token) > 1
+    }
+
+
+def _promote_shutter_type(opening_type: str) -> str:
+    if opening_type == TYPE_FENETRE_SIMPLE:
+        return TYPE_FENETRE_SIMPLE_VOLETS
+    if opening_type == TYPE_FENETRE_DOUBLE:
+        return TYPE_FENETRE_DOUBLE_VOLETS
+    return opening_type
+
+
+def _shutter_match_score(opening: Mapping[str, Any], shutter: Mapping[str, Any]) -> int:
+    opening_area = _fold(opening.get("area"))
+    shutter_area = _fold(shutter.get("area"))
+    same_area = bool(opening_area and shutter_area and opening_area == shutter_area)
+    shared = opening_pair_tokens(opening.get("name"), opening.get("entity_id")) & opening_pair_tokens(
+        shutter.get("name"), shutter.get("entity_id")
+    )
+    if same_area and shared:
+        return 3
+    if shared:
+        return 2
+    if same_area:
+        return 1
+    return 0
+
+
+def pair_openings_with_shutters(
+    items: list[dict[str, Any]],
+    *,
+    locale: str = "fr",
+) -> list[dict[str, Any]]:
+    """Merge a contact opening and its shutter into one Maison tile."""
+    shutters = [item for item in items if item.get("is_shutter")]
+    openings = [item for item in items if not item.get("is_shutter")]
+    used: set[str] = set()
+
+    for opening in openings:
+        if opening.get("opening_type") not in _SHUTTER_CAPABLE:
+            continue
+        if opening.get("shutter_open") is not None and opening.get("opening_type") in TYPES_WITH_SHUTTERS:
+            continue
+        ranked: list[tuple[int, dict[str, Any]]] = []
+        for shutter in shutters:
+            shutter_id = str(shutter.get("entity_id") or "")
+            if not shutter_id or shutter_id in used:
+                continue
+            score = _shutter_match_score(opening, shutter)
+            if score:
+                ranked.append((score, shutter))
+        if not ranked:
+            continue
+        ranked.sort(key=lambda row: row[0], reverse=True)
+        best_score = ranked[0][0]
+        best = [shutter for score, shutter in ranked if score == best_score]
+        if best_score == 1:
+            same_area_openings = [
+                item
+                for item in openings
+                if item.get("opening_type") in _SHUTTER_CAPABLE
+                and _fold(item.get("area")) == _fold(opening.get("area"))
+            ]
+            if len(best) != 1 or len(same_area_openings) != 1:
+                continue
+        elif len(best) != 1:
+            continue
+        shutter = best[0]
+        used.add(str(shutter.get("entity_id")))
+        shutter_open = bool(shutter.get("open"))
+        opening_type = _promote_shutter_type(str(opening.get("opening_type") or TYPE_FENETRE_SIMPLE))
+        opening["opening_type"] = opening_type
+        opening["shutter_open"] = shutter_open
+        opening["shutter_entity_id"] = shutter.get("entity_id")
+        opening["image"] = opening_image(opening_type, opening.get("open"), shutter_open)
+        opening["label"] = opening_label(
+            opening_type, opening.get("open"), shutter_open, locale=locale
+        )
+    return openings
 
 
 def opening_image(opening_type: str, is_open: bool | None, shutter_open: bool | None) -> str:
