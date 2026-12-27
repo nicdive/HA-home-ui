@@ -22,6 +22,7 @@ Basée sur le look & feel de l’app Maison Usvegliu, sans logique location.
 2. **Configurer** (roue dentée)
 3. Un **seul écran** : clim, lumières, accès, ouvertures, caméras, piscine, TV (4), son (6)…
 4. Pour l’ordre d’affichage : **Ordre des lumières** et **Ordre des ouvertures**, une entité par ligne
+5. Si aucune lumière n’est variable : décoche **Afficher la variation des lumières**
 5. Valider
 
 > HACS → Update vers **0.1.4+** puis redémarrer HA si tu ne vois pas ces champs.

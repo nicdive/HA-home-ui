@@ -264,6 +264,7 @@
       themeColor: brand.theme_color || "#F1EBE2",
       climateFans: !(brand.climate_fans === "0" || brand.climate_fans === false),
       heatOnly: Boolean(brand.climate_heat_only === "1" || brand.climate_heat_only === true),
+      lightsDimmable: !(brand.lights_dimmable === "0" || brand.lights_dimmable === false),
       locale: brand.locale === "en" || brand.locale === "fr" ? brand.locale : "fr",
     };
   }
@@ -1380,6 +1381,7 @@
   }
 
   function lightIsDimmable(light) {
+    if (!brandInfo().lightsDimmable) return false;
     if (light && light.dimmable === false) return false;
     return lightBrightnessPct(light) != null || light.dimmable === true;
   }

@@ -34,6 +34,7 @@ from .const import (
     CONF_GATES,
     CONF_HEAT_ONLY,
     CONF_HOUSE_MODE_ENTITY,
+    CONF_LIGHTS_DIMMABLE,
     CONF_HOUSE_NAME,
     CONF_LIGHTS,
     CONF_LIGHTS_ORDER,
@@ -133,6 +134,10 @@ def full_options_schema(opts: Mapping[str, Any]) -> vol.Schema:
         vol.Optional(
             CONF_HEAT_ONLY,
             default=bool(opts.get(CONF_HEAT_ONLY, False)),
+        ): _BOOL,
+        vol.Optional(
+            CONF_LIGHTS_DIMMABLE,
+            default=bool(opts.get(CONF_LIGHTS_DIMMABLE, True)),
         ): _BOOL,
     }
     fields.update(
@@ -243,6 +248,10 @@ def basics_schema(opts: Mapping[str, Any]) -> vol.Schema:
                 CONF_HEAT_ONLY,
                 default=bool(opts.get(CONF_HEAT_ONLY, False)),
             ): _BOOL,
+            vol.Optional(
+                CONF_LIGHTS_DIMMABLE,
+                default=bool(opts.get(CONF_LIGHTS_DIMMABLE, True)),
+            ): _BOOL,
         }
     )
 
@@ -286,6 +295,7 @@ class HaHomeUiConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_THEME_COLOR,
             CONF_CLIMATE_FANS,
             CONF_HEAT_ONLY,
+            CONF_LIGHTS_DIMMABLE,
         }
         for key, value in schema.schema.items():
             name = getattr(key, "schema", key)

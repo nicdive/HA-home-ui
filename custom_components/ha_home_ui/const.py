@@ -18,6 +18,7 @@ CONF_POOL_PH: Final = "pool_ph"
 CONF_ALARM_CODE: Final = "alarm_code"
 CONF_CLIMATE_FANS: Final = "climate_fans"
 CONF_HEAT_ONLY: Final = "heat_only"
+CONF_LIGHTS_DIMMABLE: Final = "lights_dimmable"
 CONF_ALLOWED_ENTITIES: Final = "allowed_entities"
 CONF_PUBLIC_HOSTNAMES: Final = "public_hostnames"
 

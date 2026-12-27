@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9
+
+- **Configurer** : option **Afficher la variation des lumières**. Décochée, les éclairages restent en marche / arrêt, sans glisser pour varier
+
 ## 0.1.8
 
 - Ouvertures : une baie / fenêtre et son volet s’affichent sur **une seule tuile** (ex. Baie vitrée Sud + Volet Sud)
